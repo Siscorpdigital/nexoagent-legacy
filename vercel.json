@@ -17,6 +17,10 @@
     {
       "path": "/api/mantener-activo",
       "schedule": "17 11 * * *"
+    },
+    {
+      "path": "/api/crm-cron",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

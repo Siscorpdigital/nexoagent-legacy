@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Base de datos — Previsión Familiar</title>
+<link rel="icon" type="image/png" href="/favicon-pf.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/cotizador/supabase-config.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:linear-gradient(160deg,#EEF4F2 0%,#F4F7F6 100%);color:#1C2B28;min-height:100vh;font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.top{background:linear-gradient(120deg,#2D5750,#3D6E65,#2BAA8A);color:#fff;box-shadow:0 4px 18px rgba(45,87,80,.09)}
+.top-in{max-width:1320px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;min-width:0}
+.brand img{width:38px;height:38px;border-radius:50%;background:#fff;padding:3px;flex-shrink:0}
+.brand b{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;display:block;line-height:1.05}
+.brand small{font-size:11.5px;opacity:.8;letter-spacing:.02em}
+.top-r{display:flex;align-items:center;gap:12px;font-size:12.5px}
+.top-r #quien{opacity:.85}
+.btn-top{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);padding:7px 12px;border-radius:9px;font-weight:600;white-space:nowrap}
+.btn-top:hover{background:rgba(255,255,255,.12)}
+.wrap{max-width:1320px;width:100%;margin:0 auto;padding:22px 20px 40px;flex:1}
+.head h1{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#2D5750;line-height:1.1}
+.head p{color:#5C7872;font-size:13.5px;margin-top:4px;max-width:760px}
+.panel{margin-top:16px;background:#fff;border:1px solid #E5EDEB;border-radius:18px;box-shadow:0 4px 18px rgba(45,87,80,.07)}
+.panel .crm{padding:18px 22px 30px}
+.estado{background:#fff;border:1px solid #E5EDEB;border-radius:14px;padding:36px 24px;text-align:center;color:#5C7872;box-shadow:0 4px 18px rgba(45,87,80,.09)}
+.estado h2{font-family:'Cormorant Garamond',serif;color:#2D5750;font-size:24px;margin-bottom:6px}
+.estado a{display:inline-block;margin-top:16px;background:linear-gradient(120deg,#2D5750,#3D6E65,#2BAA8A);color:#fff;text-decoration:none;padding:11px 18px;border-radius:11px;font-weight:700}
+footer{text-align:center;font-size:11px;color:#9AB6B0;padding:18px}
+footer a{color:#1E7D66;font-weight:700;text-decoration:none}
+@media (max-width:640px){
+  .top-r #quien{display:none}
+  .top-in{padding:12px 16px}
+  .wrap{padding:16px 10px 28px}
+  .head{padding:0 6px}
+  .head h1{font-size:27px}
+  .panel{border-radius:14px}
+  .panel .crm{padding:14px 12px 24px}
+  footer a{display:inline-block;padding:6px 2px}
+}
+@media (max-width:380px){.brand small{display:none}.brand b{font-size:19px}.btn-top{padding:7px 10px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/cotizador/">
+      <img src="/favicon-pf.png" alt="">
+      <div><b>Previsión Familiar</b><small>Base de datos y campañas de correo</small></div>
+    </a>
+    <div class="top-r">
+      <span id="quien"></span>
+      <a class="btn-top" href="/cotizador/">← Volver al cotizador</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="estado" class="estado">Cargando…</div>
+  <section id="app" class="hidden">
+    <div class="head">
+      <h1>Base de datos</h1>
+      <p>Clientes y contactos de Previsión Familiar: importa tus listas, organízalas por plan y ciudad, y envía correos o campañas de email marketing programadas, con medición de aperturas, clics y bajas.</p>
+    </div>
+    <div class="panel"><div id="crm-root"></div></div>
+  </section>
+</main>
+
+<footer>
+  Previsión Familiar y Asociados, C.A. · RIF: J-402246722 · Sistemas Diseñados Y Desarrollados Por
+  <a href="https://www.siscorpdigital.com" target="_blank" rel="noopener">SISCORPDIGITAL</a>
+</footer>
+
+<script>
+const cfg = window.SUPABASE_CONFIG || {};
+const supa = window.supabase.createClient(cfg.url, cfg.anonKey, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pf_supa_session' }
+});
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function mostrarEstado(tipo, detalle) {
+  const e = $('estado');
+  $('app').classList.add('hidden');
+  e.classList.remove('hidden');
+  if (tipo === 'sin-sesion') {
+    e.innerHTML = '<h2>Inicia sesión</h2><p>Entra al cotizador con tu usuario para usar la base de datos.</p><a href="/cotizador/">Ir al cotizador</a>';
+  } else if (tipo === 'sin-permiso') {
+    e.innerHTML = '<h2>Acceso restringido</h2><p>Solo los usuarios Admin y Superadmin pueden usar la base de datos y las campañas de correo.</p><a href="/cotizador/">← Volver al cotizador</a>';
+  } else {
+    e.innerHTML = '<h2>No se pudo cargar</h2><p>' + esc(detalle || '') + '</p><a href="/cotizador/base-datos.html">Reintentar</a>';
+  }
+}
+
+function cargarModulo() {
+  return new Promise((ok, fail) => {
+    if (window.PFCRM) return ok();
+    const s = document.createElement('script');
+    s.src = '/cotizador/crm/crm.js?v=1';
+    s.onload = () => ok();
+    s.onerror = () => fail(new Error('No se pudo cargar el módulo de base de datos. Recarga la página.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function iniciar() {
+  const { data } = await supa.auth.getSession();
+  const sesion = data.session;
+  if (!sesion) return mostrarEstado('sin-sesion');
+  const { data: perfil } = await supa.from('profiles').select('*').eq('id', sesion.user.id).maybeSingle();
+  const rol = String((perfil && perfil.rol) || '').toLowerCase();
+  if (rol !== 'admin' && rol !== 'superadmin') return mostrarEstado('sin-permiso');
+  $('quien').textContent = ((perfil && perfil.nombre) || sesion.user.email) + ' · ' + (rol === 'superadmin' ? 'Superadmin' : 'Admin');
+  await cargarModulo();
+  // El módulo pide el token vigente antes de cada llamada (Supabase lo renueva solo si caducó).
+  window.PFCRM.freshToken = async () => {
+    const { data: d } = await supa.auth.getSession();
+    if (!d.session) { mostrarEstado('sin-sesion'); return null; }
+    return d.session.access_token;
+  };
+  $('estado').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  window.PFCRM.mount($('crm-root'));
+}
+
+iniciar().catch((e) => mostrarEstado('error', e.message));
+</script>
+</body>
+</html>

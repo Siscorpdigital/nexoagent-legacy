@@ -954,6 +954,9 @@ body{padding-bottom:36px}
       <a class="sb-item hidden" id="nav-tarjetas" href="/cotizador/tarjetas.html">
         <span class="sb-icon">🪪</span><span class="sb-txt">Tarjetas digitales</span>
       </a>
+      <a class="sb-item hidden" id="nav-basedatos" href="/cotizador/base-datos.html">
+        <span class="sb-icon">📇</span><span class="sb-txt">Base de datos</span>
+      </a>
     </nav>
     <div class="sb-footer">
       <div style="font-size:10px;color:rgba(255,255,255,.3);text-align:center">Previsión Familiar © 2026<br>Cotizador v2.0</div>
@@ -1996,6 +1999,7 @@ body{padding-bottom:36px}
       </div>
       <button class="hdr-btn hidden" id="histNexoBtn" onclick="openNexo()" title="NexoAgent">🤖</button>
       <button class="hdr-btn hidden" id="histTarjetasBtn" onclick="location.href='/cotizador/tarjetas.html'" title="Tarjetas digitales">🪪</button>
+      <button class="hdr-btn hidden" id="histBaseDatosBtn" onclick="location.href='/cotizador/base-datos.html'" title="Base de datos y campañas de correo">📇</button>
       <button class="hdr-btn" onclick="openPwdModal()" title="Cambiar contraseña">🔑</button>
       <button class="hdr-btn hdr-btn-logout" onclick="doLogout()" title="Cerrar sesión">⏻</button>
     </div>
@@ -3520,6 +3524,9 @@ function updateNexoAccess() {
   const tj = canAccessTarjetas();
   const nt = $('nav-tarjetas');     if (nt) nt.classList.toggle('hidden', !tj);
   const ht = $('histTarjetasBtn');  if (ht) ht.classList.toggle('hidden', !tj);
+  // Base de datos y campañas de correo: mismos permisos que las tarjetas (Admin y Superadmin).
+  const nb = $('nav-basedatos');    if (nb) nb.classList.toggle('hidden', !tj);
+  const hbd = $('histBaseDatosBtn'); if (hbd) hbd.classList.toggle('hidden', !tj);
 }
 window.updateNexoAccess = updateNexoAccess;
 function openNexo() {
