@@ -75,7 +75,11 @@
       _ensureClient();
       const { data } = await supa.auth.getSession();
       if (!data || !data.session) return null;
-      return await _loadProfile();
+      const usuario = data.session.user;
+      // Los datos (cotizaciones, pipeline…) no dependen del perfil —el RLS filtra en el
+      // servidor—, así que se piden YA, a la vez que el perfil, en vez de uno tras otro.
+      _precarga = { uid: usuario.id, at: Date.now(), promise: _descargarTodo() };
+      return await _loadProfile(usuario);
     },
 
     async login(emailOrUsername, password) {
@@ -88,14 +92,15 @@
         if (!data) throw new Error('El usuario no está registrado en el sistema.');
         email = data;
       }
-      const { error } = await supa.auth.signInWithPassword({ email, password });
+      _precarga = null;
+      const { data: dLogin, error } = await supa.auth.signInWithPassword({ email, password });
       if (error) {
         const msg = (error.message || '').toLowerCase();
         if (msg.includes('invalid')) throw new Error('Credenciales incorrectas.');
         if (msg.includes('confirm')) throw new Error('Su cuenta no está confirmada. Avise al administrador.');
         throw new Error(error.message || 'No se pudo iniciar sesión.');
       }
-      const prof = await _loadProfile();
+      const prof = await _loadProfile(dLogin && dLogin.user);
       if (!prof) throw new Error('Su cuenta no tiene perfil asociado. Contacte al administrador.');
       if (!prof.active) {
         await supa.auth.signOut();
@@ -110,6 +115,7 @@
       if (!supa) return;
       await _audit('logout', 'session', null, null);
       await supa.auth.signOut();
+      _precarga = null;
       state.profile = null;
       state.users = []; state.cot = []; state.pipe = []; state.em = [];
       state.ready = false;
@@ -135,13 +141,18 @@
     }
   };
 
-  async function _loadProfile() {
-    const { data: u } = await supa.auth.getUser();
-    if (!u || !u.user) return null;
+  // `usuario` viene de getSession()/signInWithPassword(): ya está en memoria, así que no
+  // hace falta preguntarle a Supabase quién es (antes: un viaje de red extra al abrir).
+  async function _loadProfile(usuario) {
+    if (!usuario) {
+      const { data: u } = await supa.auth.getUser();
+      usuario = u && u.user;
+    }
+    if (!usuario) return null;
     const { data, error } = await supa
       .from('profiles')
       .select('*')
-      .eq('id', u.user.id)
+      .eq('id', usuario.id)
       .single();
     if (error || !data) return null;
     state.profile = data;
@@ -151,46 +162,42 @@
   // ===================================================================
   //  CACHE / REFRESH
   // ===================================================================
+  let _precarga = null;
+
+  // Las 4 consultas salen a la vez (antes eran en fila: 4 viajes de red uno tras otro).
+  // Nunca lanza error: lo que falle se anota en `errores` para avisarlo en pantalla.
+  async function _descargarTodo() {
+    const errores = [];
+    const pedir = (nombre, consulta) => Promise.resolve(consulta).then(
+      (r) => { if (r.error) { _log('refresh ' + nombre + ' err', r.error); errores.push(nombre); } return r.data || []; },
+      (e) => { _log('refresh ' + nombre + ' fallo', e); errores.push(nombre); return []; }
+    );
+    const [users, cot, pipe, em] = await Promise.all([
+      // Perfiles — todos los autenticados pueden verlos (RLS lo permite y hacen falta
+      // para mostrar los nombres de los agentes)
+      pedir('perfiles',      supa.from('profiles').select('*').order('rol').order('nombre')),
+      // Cotizaciones / pipeline / emisiones — el RLS filtra automáticamente
+      pedir('cotizaciones',  supa.from('cotizaciones').select('*').order('fecha', { ascending: false })),
+      pedir('pipeline',      supa.from('pipeline').select('*').order('fecha', { ascending: false })),
+      pedir('emisiones',     supa.from('emisiones').select('*').order('creado', { ascending: false }))
+    ]);
+    return { users, cot, pipe, em, errores };
+  }
+
   async function refresh() {
     if (!state.profile) return;
-    const rol = state.profile.rol;
-
-    // Perfiles — todos los autenticados pueden verlos (RLS lo permite,
-    // y son necesarios para mostrar nombres de agentes)
-    const { data: users, error: uErr } = await supa
-      .from('profiles')
-      .select('*')
-      .order('rol')
-      .order('nombre');
-    if (uErr) _log('refresh users err', uErr);
-    state.users = users || [];
-
-    // Cotizaciones — el RLS filtra automáticamente
-    const { data: cot, error: cErr } = await supa
-      .from('cotizaciones')
-      .select('*')
-      .order('fecha', { ascending: false });
-    if (cErr) _log('refresh cot err', cErr);
-    state.cot = (cot || []).map(_normalizeCotRow);
-
-    // Pipeline
-    const { data: pipe, error: pErr } = await supa
-      .from('pipeline')
-      .select('*')
-      .order('fecha', { ascending: false });
-    if (pErr) _log('refresh pipe err', pErr);
-    state.pipe = (pipe || []).map(_normalizePipeRow);
-
-    // Emisiones
-    const { data: em, error: eErr } = await supa
-      .from('emisiones')
-      .select('*')
-      .order('creado', { ascending: false });
-    if (eErr) _log('refresh em err', eErr);
-    state.em = (em || []).map(_normalizeEmRow);
-
+    // Si restore() ya los pidió hace instantes (y son del mismo usuario), se reutilizan.
+    const pre = _precarga; _precarga = null;
+    const r = (pre && pre.uid === state.profile.id && Date.now() - pre.at < 20000)
+      ? await pre.promise
+      : await _descargarTodo();
+    state.users = r.users;
+    state.cot   = r.cot.map(_normalizeCotRow);
+    state.pipe  = r.pipe.map(_normalizePipeRow);
+    state.em    = r.em.map(_normalizeEmRow);
+    state.loadErrors = r.errores;
     state.ready = true;
-    _log('cache loaded:', { users: state.users.length, cot: state.cot.length, pipe: state.pipe.length, em: state.em.length });
+    _log('cache loaded:', { users: state.users.length, cot: state.cot.length, pipe: state.pipe.length, em: state.em.length, errores: r.errores });
   }
 
   // Las filas en supabase usan snake_case; el HTML legado espera camelCase.
@@ -625,6 +632,7 @@
     config: cfg,
     session, users, cotizaciones, pipeline, emisiones,
     refresh, migrateFromLocalStorage,
+    loadErrors: () => (state.loadErrors || []).slice(),
     _state: state, // útil para depurar — no usar en código de producción
   };
 

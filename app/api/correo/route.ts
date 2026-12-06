@@ -1,5 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
+import { perfilActivo, usuarioDeBearer } from "@/lib/sesion-servidor";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -46,23 +46,11 @@ function error(mensaje: string, status: number) {
 }
 
 async function usuarioActivo(req: Request): Promise<Usuario | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const token = (req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!url || !anon || !token) return null;
-  try {
-    const sb = createClient(url, anon, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
-    const { data } = await sb.auth.getUser(token);
-    if (!data.user) return null;
-    const { data: perfil } = await sb.from("profiles").select("active, nombre, email").eq("id", data.user.id).maybeSingle();
-    if (!perfil || perfil.active === false) return null;
-    return { email: String(perfil.email || data.user.email || ""), nombre: String(perfil.nombre || "") };
-  } catch {
-    return null;
-  }
+  if (!token) return null;
+  const u = await usuarioDeBearer(token);
+  if (!u || !perfilActivo(u.perfil)) return null;
+  return { email: String(u.perfil?.email || u.email || ""), nombre: String(u.perfil?.nombre || "") };
 }
 
 let transporte: nodemailer.Transporter | null = null;

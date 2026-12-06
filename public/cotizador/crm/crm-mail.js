@@ -186,13 +186,13 @@
   }
   function loadTemplates() {
     return api('templates.list').then(function (r) { TP.list = r.templates; paintTemplates(); }, function (e) {
-      var el = $('#tp-list'); if (el) el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h3>No se pudieron cargar las plantillas</h3><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="tpl-retry">Reintentar</button></div>';
+      var el = $('#tp-list'); if (el) el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h2>No se pudieron cargar las plantillas</h2><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="tpl-retry">Reintentar</button></div>';
     });
   }
   function paintTemplates() {
     var el = $('#tp-list'); if (!el) return;
     if (!TP.list.length) {
-      el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('code', 28) + '</div><h3>Todavía no tienes plantillas</h3><p>Crea una plantilla en HTML, sube un archivo .html o parte del ejemplo incluido. Podrás personalizarla con el nombre, el plan o la ciudad de cada cliente.</p>' +
+      el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('code', 28) + '</div><h2>Todavía no tienes plantillas</h2><p>Crea una plantilla en HTML, sube un archivo .html o parte del ejemplo incluido. Podrás personalizarla con el nombre, el plan o la ciudad de cada cliente.</p>' +
         '<div class="crm-row" style="justify-content:center"><button type="button" class="crm-btn pri" data-m="tpl-new">' + ico('plus') + ' Nueva plantilla</button><button type="button" class="crm-btn" data-m="tpl-file">' + ico('upload') + ' Subir archivo .html</button></div></div>';
       return;
     }
@@ -262,7 +262,7 @@
         CP.timer = setTimeout(function () { if (C.S.tab === 'campaigns' && $('#cp-list')) loadCampaigns(); }, 15000);
       }
     }, function (e) {
-      var el = $('#cp-list'); if (el) el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h3>No se pudieron cargar las campañas</h3><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="camp-retry">Reintentar</button></div>';
+      var el = $('#cp-list'); if (el) el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h2>No se pudieron cargar las campañas</h2><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="camp-retry">Reintentar</button></div>';
     });
   }
   function scheduleText(s) {
@@ -275,10 +275,10 @@
   function paintCampaigns() {
     var el = $('#cp-list'); if (!el) return;
     if (!CP.list.length) {
-      el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('send', 28) + '</div><h3>Todavía no hay campañas</h3><p>Una campaña elige los destinatarios, el remitente y el mensaje, y se envía ahora o según el cronograma que programes.</p><button type="button" class="crm-btn pri" data-m="camp-new">' + ico('plus') + ' Nueva campaña</button></div>';
+      el.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('send', 28) + '</div><h2>Todavía no hay campañas</h2><p>Una campaña elige los destinatarios, el remitente y el mensaje, y se envía ahora o según el cronograma que programes.</p><button type="button" class="crm-btn pri" data-m="camp-new">' + ico('plus') + ' Nueva campaña</button></div>';
       return;
     }
-    el.innerHTML = '<div class="crm-tw"><table class="crm-table fit stack"><colgroup><col style="width:26%"><col style="width:19%"><col style="width:13%"><col style="width:22%"><col style="width:9%"><col style="width:11%"></colgroup><thead><tr><th>Campaña</th><th>Remitente</th><th>Estado</th><th>Progreso</th><th>Creada</th><th class="kc-act"></th></tr></thead><tbody>' +
+    el.innerHTML = '<div class="crm-tw"><table class="crm-table fit stack"><colgroup><col style="width:26%"><col style="width:19%"><col style="width:13%"><col style="width:22%"><col style="width:9%"><col style="width:11%"></colgroup><thead><tr><th>Campaña</th><th>Remitente</th><th>Estado</th><th>Progreso</th><th>Creada</th><th class="kc-act"><span class="crm-sr">Acciones</span></th></tr></thead><tbody>' +
       CP.list.map(function (c) {
         return '<tr data-id="' + esc(c.id) + '"><td class="nm" data-l="Campaña"><div><b>' + esc(c.name) + '</b><div class="crm-sub">' + esc(c.subject || '(sin asunto)') + '</div></div></td><td data-l="Remitente"><div>' + esc(c.senderName) + '<div class="crm-sub">' + esc(c.sender) + '</div></div></td>' +
           '<td data-l="Estado"><div>' + badge(c.status) + (c.lastError ? '<div class="crm-sub" style="color:#C23B3B">' + esc(c.lastError) + '</div>' : '') + '</div></td><td data-l="Progreso"><div style="flex:1">' + (c.status === 'draft' ? '<span class="crm-sub">Sin lanzar</span>' : progress(c) + miniStats(c)) + '</div></td>' +
@@ -729,7 +729,7 @@
         '<li>En listas grandes, usa <b>envío por tandas</b> (por ejemplo, 100 cada 30 minutos en horario laboral): cuida la reputación de la cuenta y evita que Google la limite.</li>' +
         '<li>Si cambias la contraseña de <b>' + esc(acct) + '</b>, Google anula la contraseña de aplicación: crea otra y reemplaza <code>SMTP_PASS</code> en Vercel.</li></ol>' +
         '<div class="crm-note" style="margin:14px 0 0"><b>Buenas prácticas:</b> escribe solo a clientes y personas que te dieron su correo, y atiende las bajas. Si muchos destinatarios marcan los correos como spam, Google puede bloquear temporalmente los envíos de la cuenta.</div></div></div>';
-    }, function (e) { body.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h3>No se pudo comprobar el servicio</h3><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="deliv-retry">Reintentar</button></div>'; });
+    }, function (e) { body.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h2>No se pudo comprobar el servicio</h2><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="deliv-retry">Reintentar</button></div>'; });
   }
 
   /* ---------------------------------------------------------------- eventos */

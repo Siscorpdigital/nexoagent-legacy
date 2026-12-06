@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { perfilCacheado, perfilActivo, reclamosDeSesion } from "@/lib/sesion-servidor";
 
 export const runtime = "nodejs";
 
@@ -31,27 +32,27 @@ export async function middleware(req: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // El token se verifica sin ir a la red cuando es posible y se recuerda 60 s (ver lib/sesion-servidor.ts).
+  const uid = (await reclamosDeSesion(supabase))?.sub;
 
   const { pathname } = req.nextUrl;
 
-  if (!user) {
+  if (!uid) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Perfil recordado 60 s: evita una consulta a Supabase en cada navegación y en cada precarga de enlaces.
+  const profile = await perfilCacheado(uid, async () => {
+    const { data } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
+    return (data as Record<string, unknown> | null) ?? null;
+  });
 
-  const r = (profile?.rol || "").toLowerCase();
+  const r = String(profile?.rol || "").toLowerCase();
   const esAdmin = r === "admin" || r === "superadmin";
   const autorizado =
-    esAdmin ||
-    ((r === "coordinador" || r === "agente") && !!profile?.acceso_nexo);
+    perfilActivo(profile) &&
+    (esAdmin ||
+      ((r === "coordinador" || r === "agente") && !!profile?.acceso_nexo));
 
   if (!autorizado) {
     // Usuario válido del cotizador pero sin permiso para el agente.

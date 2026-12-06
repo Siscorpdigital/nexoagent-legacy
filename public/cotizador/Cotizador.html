@@ -6,13 +6,18 @@
 <title>Cotizador — Previsión Familiar</title>
 <link rel="icon" type="image/png" href="/favicon-pf.png">
 <link rel="apple-touch-icon" href="/favicon-pf.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link rel="preconnect" href="https://zcvqmzppsignxvxxxbav.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap"></noscript>
+<!-- html2pdf (900 KB) ya no se carga al abrir: se descarga sola la primera vez que se genera un PDF -->
 <!-- ── Supabase (base de datos en la nube) ── -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/cotizador/vendor/supabase-2.45.4.min.js"></script>
 <script src="/cotizador/supabase-config.js"></script>
 <script src="/cotizador/nexo-config.js"></script>
 <script src="/cotizador/db.js"></script>
+<script src="/cotizador/a11y.js" defer></script>
 <style>
 :root {
   /* ── Paleta Institucional Previsión Familiar ── */
@@ -37,7 +42,7 @@
   --cream-dk:  #E5EDEB;
   --white:     #FFFFFF;
   --text:      #1C2B28;
-  --muted:     #5C7872;
+  --muted:     #4F6B66;   /* antes #5C7872: no llegaba a 4.5:1 sobre los fondos claros */
   --light:     #9AB6B0;
   --border:    #C8DAD6;
   --border-dk: #A8C4BE;
@@ -840,6 +845,27 @@ body{padding-bottom:36px}
   .hdr-btn{width:36px;height:36px}
 }
 
+
+/* ── ACCESIBILIDAD ─────────────────────────────────────────────
+   Contraste mínimo WCAG AA (4.5:1 en texto normal) sin cambiar la
+   identidad: el naranja y el verde brillante siguen en fondos y
+   bordes; solo el TEXTO que va encima/sobre fondo claro se oscurece. */
+:root{--pf-orange-txt:#9A5B00;--pf-teal-txt:#1E7D66;--pf-teal-txt-dk:#17695A}
+.sec,.pay-card.act .pay-label,.pb-cell.highlight .pb-label,.pc.sel .pct,.pl-req,.met-kpi-val.orange{color:var(--pf-orange-txt)}
+.pl-td-subhead{color:var(--pf-orange-txt)}
+.sb-item.active,.si.active .si-num,.btn-g,.pc-badge{color:#1C2B28}
+.pc-badge.alt,.pill.act,.btn-email{background:var(--pf-teal-txt);border-color:var(--pf-teal-txt);color:#fff}
+.btn-email:hover{background:var(--pf-teal-txt-dk)}
+.pl-sub-title,.global-footer-link{color:var(--pf-teal-txt)}
+.global-footer-link:hover{color:var(--pf-orange-txt)}
+.pl-footer{color:rgba(255,255,255,.8)}
+.kc-empty{color:var(--muted)}
+.pc-lock-overlay{background:rgba(45,87,80,.88)}
+.pc-lock-overlay:hover{background:rgba(45,87,80,.94)}
+.pc-lock-txt{color:#fff}
+/* Texto solo para lectores de pantalla + foco visible al navegar con teclado */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:where(button,a,summary,[role="button"],[tabindex="0"]):focus-visible{outline:3px solid var(--pf-orange);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -847,7 +873,7 @@ body{padding-bottom:36px}
 <!-- ══════════════════════════════════════════════════════
      PANTALLA DE LOGIN
 ══════════════════════════════════════════════════════ -->
-<div id="loginScreen">
+<div id="loginScreen" role="main">
   <div class="login-bg">
     <div class="login-card">
 
@@ -864,15 +890,15 @@ body{padding-bottom:36px}
 
         <div class="ff" style="margin-bottom:14px">
           <label class="fl">Correo Electrónico</label>
-          <input id="loginEmail" class="fi" type="email" placeholder="su@correo.com"
+          <input id="loginEmail" class="fi" type="email" placeholder="su@correo.com" autocomplete="username" autocapitalize="off" spellcheck="false"
             onkeydown="if(event.key==='Enter')doLogin()">
         </div>
         <div class="ff" style="margin-bottom:6px">
           <label class="fl">Contraseña</label>
           <div style="position:relative">
-            <input id="loginPass" class="fi" type="password" placeholder="••••••••"
+            <input id="loginPass" class="fi" type="password" placeholder="••••••••" autocomplete="current-password"
               onkeydown="if(event.key==='Enter')doLogin()" style="padding-right:44px">
-            <button class="modal-eye" onclick="toggleLoginPass()" style="top:50%;transform:translateY(-50%)">👁</button>
+            <button type="button" class="modal-eye" aria-label="Mostrar u ocultar la contraseña" onclick="toggleLoginPass()" style="top:50%;transform:translateY(-50%)">👁</button>
           </div>
         </div>
 
@@ -971,7 +997,7 @@ body{padding-bottom:36px}
     <div id="view-cotizar" class="dash-view">
 
       <!-- STEPPER -->
-      <div class="stp-bar">
+      <div class="stp-bar" role="navigation" aria-label="Pasos de la cotización">
         <div class="stp">
           <div class="si active" id="si1"><div class="si-num">1</div><div class="si-lbl">Plan y Configuración</div></div>
           <div class="sl" id="sl1"></div>
@@ -982,6 +1008,7 @@ body{padding-bottom:36px}
       </div>
 
       <main>
+      <h1 class="sr-only">Cotizador de planes de Previsión Familiar</h1>
 
 <!-- ══════════════════════════════════════════
      STEP 1
@@ -1317,7 +1344,7 @@ body{padding-bottom:36px}
     </div><!-- /view-cotizar -->
 
     <!-- ══ VIEW: EMISIÓN ══ -->
-    <div id="view-emision" class="dash-view hidden">
+    <div id="view-emision" class="dash-view hidden" role="main">
       <div class="view-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
           <h1 class="view-title">Emisión de Plan Contratado</h1>
@@ -1830,7 +1857,7 @@ body{padding-bottom:36px}
     </div><!-- /view-emision -->
 
     <!-- ══ VIEW: PIPELINE ══ -->
-    <div id="view-pipeline" class="dash-view hidden">
+    <div id="view-pipeline" class="dash-view hidden" role="main">
       <div class="view-header">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
@@ -1848,7 +1875,7 @@ body{padding-bottom:36px}
       <div class="pv-bar" id="pipe-value-bar"></div>
 
       <!-- Kanban -->
-      <div class="kanban-wrap" id="kanbanWrap">
+      <div class="kanban-wrap" id="kanbanWrap" tabindex="0" role="region" aria-label="Tablero de cotizaciones por etapa">
         <div class="kanban-col" id="col-lead">
           <div class="kanban-col-head" style="border-top-color:var(--pf-teal)">
             <span class="kanban-col-title">🔵 Nuevo Lead</span>
@@ -1888,7 +1915,7 @@ body{padding-bottom:36px}
     </div><!-- /view-pipeline -->
 
     <!-- ══ VIEW: POR EMITIR ══ -->
-    <div id="view-poremitir" class="dash-view hidden">
+    <div id="view-poremitir" class="dash-view hidden" role="main">
       <div class="view-header">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
@@ -1923,7 +1950,7 @@ body{padding-bottom:36px}
     </div><!-- /view-poremitir -->
 
     <!-- ══ VIEW: EMISIONES ══ -->
-    <div id="view-emisiones" class="dash-view hidden">
+    <div id="view-emisiones" class="dash-view hidden" role="main">
       <div class="view-header">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
@@ -2253,7 +2280,7 @@ body{padding-bottom:36px}
       <input id="admSearch" class="fi" type="text" placeholder="Buscar por correo o nombre…"
         oninput="renderAdminTable()" style="flex:1;min-width:180px;height:40px">
       <div class="sw" style="min-width:170px">
-        <select id="admFilterAgencia" class="fsel" style="height:40px" onchange="renderAdminTable()">
+        <select id="admFilterAgencia" aria-label="Filtrar por agencia" class="fsel" style="height:40px" onchange="renderAdminTable()">
           <option value="">Todas las agencias</option>
         </select>
       </div>
@@ -5926,7 +5953,7 @@ async function sendEmail() {
 <script src="/cotizador/app-patches.js"></script>
 
 <!-- ══ FOOTER GLOBAL ══ -->
-<div class="global-footer">
+<div class="global-footer" role="contentinfo">
   Previsión Familiar y Asociados, C.A. · RIF: J-402246722 · Sistemas Diseñados Y Desarrollados Por:&nbsp;
   <a href="https://www.siscorpdigital.com" target="_blank" rel="noopener" class="global-footer-link">
     SISCORPDIGITAL

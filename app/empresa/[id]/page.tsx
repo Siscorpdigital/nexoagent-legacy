@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getEmpresa } from "@/lib/empresa-datos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatTimeAgo } from "@/lib/utils";
@@ -13,26 +14,25 @@ const LINE = "#C8DAD6";
 export default async function EmpresaHomePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const empresa = await prisma.empresa.findUnique({ where: { id } });
-  if (!empresa) notFound();
-
-  const [conversaciones, mensajes, pendientes, whatsappCount, documentosCount] = await Promise.all([
+  // Todo en paralelo (antes: la empresa, luego los conteos y luego las conversaciones, en serie).
+  const [empresa, conversaciones, mensajes, pendientes, whatsappCount, documentosCount, ultimasConversaciones] = await Promise.all([
+    getEmpresa(id),
     prisma.conversacion.count({ where: { empresaId: id } }),
     prisma.mensaje.count({ where: { conversacion: { empresaId: id } } }),
     prisma.conversacion.count({ where: { empresaId: id, modoHumano: true } }),
     prisma.numeroWhatsApp.count({ where: { empresaId: id } }),
     prisma.documento.count({ where: { empresaId: id } }),
+    prisma.conversacion.findMany({
+      where: { empresaId: id },
+      orderBy: { actualizadoEn: "desc" },
+      take: 5,
+      include: {
+        mensajes: { orderBy: { creadoEn: "desc" }, take: 1 },
+        _count: { select: { mensajes: true } },
+      },
+    }),
   ]);
-
-  const ultimasConversaciones = await prisma.conversacion.findMany({
-    where: { empresaId: id },
-    orderBy: { actualizadoEn: "desc" },
-    take: 5,
-    include: {
-      mensajes: { orderBy: { creadoEn: "desc" }, take: 1 },
-      _count: { select: { mensajes: true } },
-    },
-  });
+  if (!empresa) notFound();
 
   const promptDefinido = !!(empresa.promptSistema && empresa.promptSistema.trim());
 

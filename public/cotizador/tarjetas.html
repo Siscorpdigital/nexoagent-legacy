@@ -6,14 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Tarjetas digitales — Previsión Familiar</title>
 <link rel="icon" type="image/png" href="/favicon-pf.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://zcvqmzppsignxvxxxbav.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<script src="/cotizador/vendor/supabase-2.45.4.min.js"></script>
 <script src="/cotizador/supabase-config.js"></script>
+<script src="/cotizador/a11y.js" defer></script>
 <style>
 :root{
   --slate:#3D6E65; --slate-dk:#2D5750; --orange:#F2A020; --orange-txt:#B4610A; --orange-pale:#FEF3DC;
-  --teal:#2BAA8A; --teal-txt:#1E7D66; --teal-pale:#E6F7F3; --verde-logo:#17817D;
-  --cream:#F4F7F6; --text:#1C2B28; --muted:#5C7872; --light:#9AB6B0; --border:#C8DAD6; --line:#E5EDEB;
+  --teal:#2BAA8A; --teal-txt:#1E7D66; --teal-pale:#E6F7F3; --verde-logo:#0F6E6A;
+  --cream:#F4F7F6; --text:#1C2B28; --muted:#4F6B66; --light:#6A837D; --border:#C8DAD6; --line:#E5EDEB;
   --err:#991B1B; --err-bg:#FEF2F2;
   --sh:0 4px 18px rgba(45,87,80,.09),0 1px 4px rgba(45,87,80,.05);
   --shlg:0 14px 44px rgba(45,87,80,.16),0 4px 12px rgba(45,87,80,.07);
@@ -70,11 +75,11 @@ input,select{font-family:inherit;font-size:14px}
 .lista{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--sh);transition:.15s}
 .item:hover{border-color:var(--border)}
-.item.off{opacity:.62}
+.item.off{background:#F6F9F8}.item.off .av{opacity:.55;filter:grayscale(.7)}
 .av{width:52px;height:52px;border-radius:50%;flex-shrink:0;object-fit:cover;border:2px solid var(--teal)}
 .av-ini{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;background:linear-gradient(135deg,#2D5750,#2BAA8A);border:none}
 .item-info{flex:1;min-width:0}
-.item-info h3{font-size:15.5px;color:var(--slate-dk);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-info h2,.item-info h3{font-size:15.5px;color:var(--slate-dk);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-info .sub{font-size:12.5px;color:var(--verde-logo);font-weight:600}
 .item-info .meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .item-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -179,6 +184,8 @@ footer a{color:var(--teal-txt);font-weight:700;text-decoration:none}
   .kpi{padding:14px}
   .kpi b{font-size:24px}
 }
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:where(button,a,summary,[role="button"],[tabindex="0"]):focus-visible{outline:3px solid #F2A020;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -216,8 +223,8 @@ footer a{color:var(--teal-txt);font-weight:700;text-decoration:none}
     </div>
 
     <div class="toolbar">
-      <input id="buscar" type="search" placeholder="Buscar por nombre, cargo o email…" oninput="render()">
-      <select id="filtro" onchange="render()">
+      <input id="buscar" type="search" aria-label="Buscar tarjetas" placeholder="Buscar por nombre, cargo o email…" oninput="render()">
+      <select id="filtro" aria-label="Filtrar por estado" onchange="render()">
         <option value="">Todas</option>
         <option value="activas">Activas</option>
         <option value="inactivas">Inactivas</option>
@@ -429,11 +436,17 @@ async function iniciar() {
   const { data } = await supa.auth.getSession();
   const sesion = data.session;
   if (!sesion) return mostrarEstado('sin-sesion');
+  // La lista de tarjetas se pide a la vez que el perfil (el servidor ya valida el rol y
+  // responde 403 si no corresponde), en vez de esperar a tener el perfil primero.
+  const listaPrevia = apiJson('').then((j) => ({ j }), (e) => ({ e }));
   const { data: perfil } = await supa.from('profiles').select('*').eq('id', sesion.user.id).maybeSingle();
   const rol = String((perfil && perfil.rol) || '').toLowerCase();
   if (rol !== 'admin' && rol !== 'superadmin') return mostrarEstado('sin-permiso');
   $('quien').textContent = ((perfil && perfil.nombre) || sesion.user.email) + ' · ' + (rol === 'superadmin' ? 'Superadmin' : 'Admin');
-  await cargar();
+  const r = await listaPrevia;
+  if (r.e) throw r.e;
+  tarjetas = r.j.tarjetas || [];
+  render();
   $('estado').classList.add('hidden');
   $('app').classList.remove('hidden');
 }
@@ -450,7 +463,7 @@ function iniciales(nombre) {
 }
 function avatar(t, clase) {
   return t.foto
-    ? '<img class="av ' + (clase || '') + '" src="' + esc(t.foto) + '" alt="">'
+    ? '<img class="av ' + (clase || '') + '" src="' + esc(t.foto) + '" alt="" loading="lazy" decoding="async">'
     : '<div class="av av-ini ' + (clase || '') + '">' + esc(iniciales(t.nombre)) + '</div>';
 }
 function haceCuanto(fecha) {
@@ -495,7 +508,7 @@ function render() {
     '<div class="item' + (t.activa ? '' : ' off') + '">' +
       avatar(t) +
       '<div class="item-info">' +
-        '<h3>' + esc(t.nombre) + '</h3>' +
+        '<h2>' + esc(t.nombre) + '</h2>' +
         (t.cargo ? '<div class="sub">' + esc(t.cargo) + '</div>' : '') +
         '<div class="meta">' +
           '<span>📈 <b>' + t.escaneos + '</b> escaneo' + (t.escaneos === 1 ? '' : 's') + '</span>' +

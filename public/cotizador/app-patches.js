@@ -138,6 +138,45 @@
   }
   window.pfToast = toast;
 
+  // ───────── Aviso cuando alguna lista no pudo cargarse ─────────
+  // Antes, si una consulta fallaba el cotizador abría igual pero con la lista vacía y sin
+  // decir nada (parecía que se habían perdido las cotizaciones). Ahora se avisa y se puede reintentar.
+  const NOMBRES_CARGA = { perfiles: 'usuarios', cotizaciones: 'cotizaciones', pipeline: 'pipeline', emisiones: 'emisiones' };
+  function avisarCargaIncompleta() {
+    const fallos = (window.DB && DB.loadErrors && DB.loadErrors()) || [];
+    let b = $('pfCargaAviso');
+    if (!fallos.length) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'pfCargaAviso';
+      b.setAttribute('role', 'alert');
+      b.style.cssText =
+        'position:fixed;top:0;left:0;right:0;z-index:99998;background:#FEF3DC;color:#6B3A00;' +
+        'border-bottom:2px solid #F2A020;padding:10px 16px;font:500 13px/1.4 Inter,system-ui,sans-serif;' +
+        'display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap';
+      document.body.appendChild(b);
+    }
+    b.textContent = '';
+    const t = document.createElement('span');
+    t.textContent = 'No se pudieron cargar: ' + fallos.map(f => NOMBRES_CARGA[f] || f).join(', ') +
+      '. Lo que ves puede estar incompleto.';
+    const r = document.createElement('button');
+    r.type = 'button'; r.textContent = 'Reintentar';
+    r.style.cssText = 'background:#2D5750;color:#fff;border:0;border-radius:8px;padding:7px 14px;' +
+      'font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer';
+    r.onclick = async () => {
+      r.disabled = true; r.textContent = 'Cargando…';
+      try { await conTiempoLimite(DB.refresh()); } catch (_) { /* se vuelve a avisar abajo */ }
+      if (!DB.loadErrors().length) { location.reload(); return; }
+      avisarCargaIncompleta();
+    };
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar aviso');
+    x.style.cssText = 'background:transparent;color:#6B3A00;border:0;font-size:20px;line-height:1;cursor:pointer;padding:2px 8px';
+    x.onclick = () => b.remove();
+    b.append(t, r, x);
+  }
+
   // ───────── Pantalla "Configurar Base de Datos" ─────────
   function showConfigScreen() {
     document.body.innerHTML = '';
@@ -200,6 +239,7 @@
       if (prof.rol === 'superadmin') window.enterHistorial(legacy);
       else                            window.enterApp(legacy);
       if (typeof window.updateNexoAccess === 'function') window.updateNexoAccess();
+      avisarCargaIncompleta();
     } catch (e) {
       hideLoading();
       window.showLoginErr(e.message || 'No se pudo iniciar sesión.');
@@ -208,6 +248,7 @@
 
   window._executeLogout = async function () {
     showLoading('Cerrando sesión…');
+    if ($('pfCargaAviso')) $('pfCargaAviso').remove();
     try { await DB.session.logout(); } catch (_) {}
     window.currentUser = null;
     hideLoading();
@@ -275,10 +316,10 @@
       const rolBadge = u.rol === 'superadmin'
         ? '<span style="background:#EDE9FE;color:#5B21B6;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">SUPERADMIN</span>'
         : u.rol === 'admin'
-        ? '<span style="background:var(--pf-orange-pale);color:var(--pf-orange);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">ADMIN</span>'
+        ? '<span style="background:var(--pf-orange-pale);color:var(--pf-orange-txt,#9A5B00);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">ADMIN</span>'
         : u.rol === 'coordinador'
         ? '<span style="background:#DBEAFE;color:#1D4ED8;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">COORD</span>'
-        : '<span style="background:var(--pf-teal-pale);color:var(--pf-teal);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">AGENTE</span>';
+        : '<span style="background:var(--pf-teal-pale);color:var(--pf-teal-txt,#1E7D66);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.06em">AGENTE</span>';
       const agValue = u.agencia || 'independientes';
       const agBadge = '<span style="font-size:11px;color:var(--pf-slate-dk);background:#F4F7F6;border:1px solid var(--border);padding:3px 8px;border-radius:6px;white-space:nowrap;display:inline-block">' + agenciaLabel(agValue) + '</span>';
       const statusBadge = u.active
@@ -934,6 +975,7 @@
             $('btnAdmin').classList.remove('hidden');
           }
         }
+        avisarCargaIncompleta();
       } else {
         hideLoading();
         $('loginScreen').style.display = 'flex';

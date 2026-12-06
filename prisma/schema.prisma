@@ -151,6 +151,9 @@ model Cita {
   googleEventId      String?
   contacto           Contacto?  @relation(fields: [contactoId], references: [id])
   empresa            Empresa    @relation(fields: [empresaId], references: [id])
+
+  @@index([empresaId, inicio])
+  @@index([contactoId])
 }
 
 model MemoriaEmpresa {
@@ -214,6 +217,10 @@ model Conversacion {
 
   @@index([numeroWhatsAppId])
   @@index([agenteId])
+
+  @@index([empresaId, modoHumano])
+  @@index([empresaId, actualizadoEn])
+  @@index([contactoId])
 }
 
 model Mensaje {
@@ -223,6 +230,8 @@ model Mensaje {
   rol            Rol
   creadoEn       DateTime     @default(now())
   conversacion   Conversacion @relation(fields: [conversacionId], references: [id])
+
+  @@index([conversacionId, creadoEn])
 }
 
 model Documento {
@@ -234,6 +243,8 @@ model Documento {
   creadoEn  DateTime         @default(now())
   empresa   Empresa          @relation(fields: [empresaId], references: [id])
   chunks    DocumentoChunk[]
+
+  @@index([empresaId])
 }
 
 model DocumentoChunk {
@@ -244,6 +255,9 @@ model DocumentoChunk {
   indice      Int
   creadoEn    DateTime  @default(now())
   documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId])
+  @@index([documentoId])
 }
 
 enum RolUsuario {

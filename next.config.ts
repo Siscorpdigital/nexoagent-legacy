@@ -40,6 +40,22 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
       })),
+      // Recursos que casi nunca cambian: el navegador los guarda y no vuelve a pedirlos.
+      // (Van DESPUÉS de la regla anterior: ante la misma cabecera gana la última.)
+      {
+        // supabase-js lleva la versión en el nombre del archivo → nunca cambia.
+        source: "/cotizador/vendor/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // Librerías de Excel/PDF de la base de datos: una semana, y se revalidan en segundo plano.
+        source: "/cotizador/crm/vendor/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+      ...["/logo.png", "/favicon-pf.png", "/landing/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         source: "/:path*",
         headers: [

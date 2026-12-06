@@ -125,7 +125,7 @@
     var el = document.createElement('div');
     el.className = 'crm-ovl' + (o.top ? ' top' : '');
     el.innerHTML = '<div class="crm-modal ' + (o.size || 'md') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
-      '<div class="crm-mh"><div><h3>' + esc(o.title) + '</h3>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '') + '</div>' +
+      '<div class="crm-mh"><div><h2>' + esc(o.title) + '</h2>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '') + '</div>' +
       '<button type="button" class="crm-x" data-close aria-label="Cerrar">' + ico('x', 18) + '</button></div>' +
       '<div class="crm-mb">' + (o.body || '') + '</div>' + (o.footer ? '<div class="crm-mf">' + o.footer + '</div>' : '') + '</div>';
     host.appendChild(el);
@@ -200,7 +200,7 @@
 
   /* ---------------------------------------------------------------- estilos */
   var CSS = [
-    '.crm{--k-ink:#2D5750;--k-ink2:#3D5A55;--k-ink3:#5C7872;--k-line:rgba(45,87,80,.12);--k-bg2:#F4F7F6;--k-bg3:#E6F2EF;--k-blue:#17817D;--k-green:#2BAA8A;--k-red:#C23B3B;--k-amber:#B07E00;padding:22px 28px 40px;color:var(--k-ink);font-size:14px;line-height:1.45;position:relative}',
+    '.crm{--k-ink:#2D5750;--k-ink2:#3D5A55;--k-ink3:#4F6B66;--k-line:rgba(45,87,80,.12);--k-bg2:#F4F7F6;--k-bg3:#E6F2EF;--k-blue:#0F6E6A;--k-green:#2BAA8A;--k-red:#C23B3B;--k-amber:#B07E00;padding:22px 28px 40px;color:var(--k-ink);font-size:14px;line-height:1.45;position:relative}',
     '.crm *{box-sizing:border-box}',
     '.crm button{font-family:inherit}',
     '.crm [hidden]{display:none!important}',
@@ -243,17 +243,19 @@
     '.crm-table tr:last-child td{border-bottom:0}.crm-table tbody tr:hover td{background:#FAFCFE}.crm-table td.nm b{font-weight:600}',
     '.crm-sub{color:var(--k-ink3);font-size:12.5px}.crm-table td a{color:var(--k-blue)}',
     '.crm-ph{display:block;white-space:nowrap}.crm-notes{max-width:100%;color:var(--k-ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
+    '.crm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
+    '.crm :where(button,a,summary,[role="button"]):focus-visible{outline:3px solid #F2A020;outline-offset:2px}',
     '.crm-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--k-bg3);color:var(--k-ink2);white-space:nowrap}',
-    '.crm-badge.ok{background:rgba(31,190,134,.14);color:#12805A}.crm-badge.bad{background:rgba(226,80,80,.12);color:var(--k-red)}.crm-badge.warn{background:rgba(224,161,0,.14);color:var(--k-amber)}.crm-badge.blue{background:rgba(23,129,125,.1);color:var(--k-blue)}',
+    '.crm-badge.ok{background:rgba(31,190,134,.14);color:#0B6E4C}.crm-badge.bad{background:rgba(226,80,80,.12);color:var(--k-red)}.crm-badge.warn{background:rgba(224,161,0,.14);color:var(--k-amber)}.crm-badge.blue{background:rgba(23,129,125,.1);color:var(--k-blue)}',
     '.crm-pager{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--k-ink3)}',
-    '.crm-empty{text-align:center;padding:60px 20px;color:var(--k-ink3)}.crm-empty h3{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:18px;color:var(--k-ink);margin:14px 0 6px}.crm-empty p{max-width:460px;margin:0 auto 18px}',
+    '.crm-empty{text-align:center;padding:60px 20px;color:var(--k-ink3)}.crm-empty h2{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:18px;color:var(--k-ink);margin:14px 0 6px}.crm-empty p{max-width:460px;margin:0 auto 18px}',
     '.crm-empty .ic{width:60px;height:60px;border-radius:16px;background:var(--k-bg3);color:var(--k-blue);display:inline-flex;align-items:center;justify-content:center}',
     '.crm-ovl{position:fixed;inset:0;z-index:200;background:rgba(28,43,40,.5);display:flex;align-items:center;justify-content:center;padding:20px;animation:crmfade .15s ease}.crm-ovl.top{z-index:240}',
     '@keyframes crmfade{from{opacity:0}to{opacity:1}}@keyframes crmspin{to{transform:rotate(360deg)}}',
     '.crm-modal{background:#fff;border-radius:20px;box-shadow:0 40px 90px -30px rgba(0,0,0,.5);width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}',
     '.crm-modal.sm{max-width:440px}.crm-modal.md{max-width:720px}.crm-modal.lg{max-width:980px}.crm-modal.xl{max-width:1240px;height:100%}',
     '.crm-mh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:18px 22px;border-bottom:1px solid var(--k-line)}',
-    '.crm-mh h3{margin:0;font-family:"Cormorant Garamond",serif;font-weight:700;font-size:19px;letter-spacing:-.01em}.crm-mh p{margin:3px 0 0;color:var(--k-ink3);font-size:13px}',
+    '.crm-mh h2{margin:0;font-family:"Cormorant Garamond",serif;font-weight:700;font-size:19px;letter-spacing:-.01em}.crm-mh p{margin:3px 0 0;color:var(--k-ink3);font-size:13px}',
     '.crm-x{border:0;background:var(--k-bg2);width:34px;height:34px;border-radius:10px;cursor:pointer;color:var(--k-ink2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}',
     '.crm-mb{padding:20px 22px;overflow:auto;flex:1;min-height:0}.crm-mf{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;padding:14px 22px;border-top:1px solid var(--k-line);background:var(--k-bg2)}',
     '.crm-mf .crm-grow{flex:1}.crm-p{margin:0 0 14px;color:var(--k-ink2);line-height:1.55}',
@@ -463,14 +465,14 @@
   }
   function renderTable() {
     var tw = $('#k-tw'); if (!tw) return;
-    if (K.error) { tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h3>No se pudo cargar la base de datos</h3><p>' + esc(K.error) + '</p><button type="button" class="crm-btn" data-act="retry">' + ico('refresh') + ' Reintentar</button></div>'; return; }
+    if (K.error) { tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h2>No se pudo cargar la base de datos</h2><p>' + esc(K.error) + '</p><button type="button" class="crm-btn" data-act="retry">' + ico('refresh') + ' Reintentar</button></div>'; return; }
     if (!K.rows.length) {
       if (K.loading) { tw.innerHTML = '<div class="crm-empty"><span class="crm-spin"></span></div>'; return; }
       if (!hasFilters() && !(S.facets && S.facets.total)) {
-        tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('users', 28) + '</div><h3>Tu base de datos está vacía</h3><p>Añade contactos uno a uno o importa un archivo de Excel o CSV con cientos o miles de contactos de una vez.</p>' +
+        tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('users', 28) + '</div><h2>Tu base de datos está vacía</h2><p>Añade contactos uno a uno o importa un archivo de Excel o CSV con cientos o miles de contactos de una vez.</p>' +
           '<div class="crm-row" style="justify-content:center"><button type="button" class="crm-btn pri" data-act="new-contact">' + ico('plus') + ' Nuevo contacto</button><button type="button" class="crm-btn" data-act="import">' + ico('upload') + ' Importar archivo</button></div></div>';
       } else {
-        tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('search', 26) + '</div><h3>Sin resultados</h3><p>Ningún contacto coincide con la búsqueda o los filtros actuales.</p><button type="button" class="crm-btn" data-act="clear-filters">Limpiar filtros</button></div>';
+        tw.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('search', 26) + '</div><h2>Sin resultados</h2><p>Ningún contacto coincide con la búsqueda o los filtros actuales.</p><button type="button" class="crm-btn" data-act="clear-filters">Limpiar filtros</button></div>';
       }
       return;
     }
@@ -493,7 +495,7 @@
     }).join('');
     tw.innerHTML = '<table class="crm-table fit ct"><colgroup><col style="width:3.5%"><col style="width:21%"><col style="width:24.5%"><col style="width:19%"><col style="width:15%"><col style="width:8%"><col style="width:9%"></colgroup>' +
       '<thead><tr><th class="kc-chk"><input type="checkbox" id="k-all" aria-label="Seleccionar la página"' + (allOn ? ' checked' : '') + (K.allMatching ? ' disabled' : '') + '></th>' +
-      th('Nombres y apellidos', 'name', 'kc-med') + th('Correo y teléfono', null, 'kc-con') + th('Plan y ciudad', 'plan', 'kc-ubi') + th('Notas', null, 'kc-not') + th('Envíos', 'contacted', 'kc-env') + th('', null, 'kc-act') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+      th('Nombres y apellidos', 'name', 'kc-med') + th('Correo y teléfono', null, 'kc-con') + th('Plan y ciudad', 'plan', 'kc-ubi') + th('Notas', null, 'kc-not') + th('Envíos', 'contacted', 'kc-env') + th('<span class="crm-sr">Acciones</span>', null, 'kc-act') + '</tr></thead><tbody>' + rows + '</tbody></table>';
   }
   function renderSelBar() {
     var el = $('#k-selbar'); if (!el) return;

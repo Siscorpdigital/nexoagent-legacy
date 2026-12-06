@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getEmpresa } from "@/lib/empresa-datos";
 import { auth } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import { editarEmpresa } from "@/app/actions/empresas";
@@ -20,7 +21,7 @@ export default async function EmpresaConfiguracionPage({
     redirect(`/empresa/${id}`);
   }
 
-  const empresa = await prisma.empresa.findUnique({ where: { id } });
+  const empresa = await getEmpresa(id);
   if (!empresa) notFound();
 
   return (

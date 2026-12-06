@@ -3,6 +3,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { getEmpresaId } from "@/lib/empresa";
 import { ensureUsuario } from "@/lib/usuario-sync";
 import { mapAcceso, type RolNexo } from "@/lib/acceso";
+import { perfilCacheado, perfilActivo, reclamosDeSesion } from "@/lib/sesion-servidor";
 
 export { mapAcceso };
 export type { RolNexo };
@@ -42,24 +43,27 @@ export interface Session {
  */
 export const auth = cache(async (): Promise<Session | null> => {
   const supabase = await createSupabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // El token se verifica sin ir a la red cuando es posible y se recuerda 60 s.
+  const claims = await reclamosDeSesion(supabase);
+  if (!claims) return null;
+  const user = { id: claims.sub, email: claims.email };
 
   // select("*") en vez de columnas puntuales: así la consulta no falla (400) si
   // alguna columna opcional (p. ej. acceso_nexo) aún no existe en `profiles`.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  // El perfil se recuerda 60 s (ver lib/sesion-servidor.ts).
+  const profile = await perfilCacheado(user.id, async () => {
+    const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    return (data as Record<string, unknown> | null) ?? null;
+  });
 
-  const { authorized, rol, esAdmin } = mapAcceso(
-    profile?.rol,
+  const acceso = mapAcceso(
+    profile?.rol as string | undefined,
     !!profile?.acceso_nexo,
   );
-  const name = profile?.nombre || user.email?.split("@")[0] || "Usuario";
+  // Una cuenta desactivada en el cotizador no entra al módulo agente.
+  const authorized = acceso.authorized && perfilActivo(profile);
+  const { rol, esAdmin } = acceso;
+  const name = String(profile?.nombre || user.email?.split("@")[0] || "Usuario");
 
   let empresaId: string | null = null;
   if (authorized) {

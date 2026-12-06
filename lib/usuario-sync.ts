@@ -14,12 +14,20 @@ export async function ensureUsuario(
   email: string,
   nombre: string,
 ): Promise<void> {
+  // Ya comprobado en esta instancia: no repite la consulta en cada página.
+  const g = globalThis as unknown as { __pfUsuariosSync?: Set<string> };
+  const conocidos = (g.__pfUsuariosSync ??= new Set<string>());
+  if (conocidos.has(id)) return;
+
   const existing = await prisma.usuario.findUnique({
     where: { id },
     select: { id: true },
   });
-  if (existing) return;
-  await prisma.usuario.create({
-    data: { id, email, nombre, rol: "PROVEEDOR" },
-  });
+  if (!existing) {
+    await prisma.usuario.create({
+      data: { id, email, nombre, rol: "PROVEEDOR" },
+    });
+  }
+  if (conocidos.size > 1000) conocidos.clear();
+  conocidos.add(id);
 }

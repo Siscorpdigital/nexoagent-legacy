@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getEmpresa } from "@/lib/empresa-datos";
 import { auth } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import Image from "next/image";
@@ -71,12 +72,12 @@ export default async function EmpresaLayout({
     redirect(`/empresa/${session.user.empresaId}`);
   }
 
-  const empresa = await prisma.empresa.findUnique({ where: { id } });
+  // Las dos consultas son independientes: se lanzan a la vez (antes, una tras otra).
+  const [empresa, pendientes] = await Promise.all([
+    getEmpresa(id),
+    prisma.conversacion.count({ where: { empresaId: id, modoHumano: true } }),
+  ]);
   if (!empresa) notFound();
-
-  const pendientes = await prisma.conversacion.count({
-    where: { empresaId: id, modoHumano: true },
-  });
 
   // Filtrar navegación según rol
   const esProveedor = session.user.rol === "PROVEEDOR";

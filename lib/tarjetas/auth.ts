@@ -1,5 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { perfilCacheado, perfilActivo, usuarioDeBearer, reclamosDeSesion } from "@/lib/sesion-servidor";
 
 export interface AdminTarjetas {
   id: string;
@@ -29,23 +29,22 @@ export async function autorizarAdmin(req: Request): Promise<AdminTarjetas | Resp
 
   try {
     if (bearer) {
-      const sb = createClient(url, anon, {
-        auth: { persistSession: false, autoRefreshToken: false },
-        global: { headers: { Authorization: `Bearer ${bearer}` } },
-      });
-      const { data } = await sb.auth.getUser(bearer);
-      usuario = data.user;
-      if (usuario) {
-        const { data: perfil } = await sb.from("profiles").select("*").eq("id", usuario.id).maybeSingle();
-        rol = String(perfil?.rol || "").toLowerCase();
+      // Token del cotizador: se verifica sin ir a la red cuando es posible y el perfil se recuerda 60 s.
+      const u = await usuarioDeBearer(bearer);
+      if (u) {
+        usuario = { id: u.id, email: u.email };
+        rol = perfilActivo(u.perfil) ? String(u.perfil?.rol || "").toLowerCase() : "";
       }
     } else {
       const sb = await createSupabaseServer();
-      const { data } = await sb.auth.getUser();
-      usuario = data.user;
-      if (usuario) {
-        const { data: perfil } = await sb.from("profiles").select("*").eq("id", usuario.id).maybeSingle();
-        rol = String(perfil?.rol || "").toLowerCase();
+      const claims = await reclamosDeSesion(sb);
+      if (claims) {
+        usuario = { id: claims.sub, email: claims.email };
+        const perfil = await perfilCacheado(claims.sub, async () => {
+          const { data: p } = await sb.from("profiles").select("*").eq("id", claims.sub!).maybeSingle();
+          return (p as Record<string, unknown> | null) ?? null;
+        });
+        rol = perfilActivo(perfil) ? String(perfil?.rol || "").toLowerCase() : "";
       }
     }
   } catch {

@@ -6,8 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Base de datos — Previsión Familiar</title>
 <link rel="icon" type="image/png" href="/favicon-pf.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://zcvqmzppsignxvxxxbav.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="preload" href="/cotizador/crm/crm.js?v=2" as="script">
+<script src="/cotizador/vendor/supabase-2.45.4.min.js"></script>
 <script src="/cotizador/supabase-config.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -25,13 +30,13 @@ body{font-family:'Inter',sans-serif;background:linear-gradient(160deg,#EEF4F2 0%
 .btn-top:hover{background:rgba(255,255,255,.12)}
 .wrap{max-width:1320px;width:100%;margin:0 auto;padding:22px 20px 40px;flex:1}
 .head h1{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#2D5750;line-height:1.1}
-.head p{color:#5C7872;font-size:13.5px;margin-top:4px;max-width:760px}
+.head p{color:#4F6B66;font-size:13.5px;margin-top:4px;max-width:760px}
 .panel{margin-top:16px;background:#fff;border:1px solid #E5EDEB;border-radius:18px;box-shadow:0 4px 18px rgba(45,87,80,.07)}
 .panel .crm{padding:18px 22px 30px}
-.estado{background:#fff;border:1px solid #E5EDEB;border-radius:14px;padding:36px 24px;text-align:center;color:#5C7872;box-shadow:0 4px 18px rgba(45,87,80,.09)}
+.estado{background:#fff;border:1px solid #E5EDEB;border-radius:14px;padding:36px 24px;text-align:center;color:#4F6B66;box-shadow:0 4px 18px rgba(45,87,80,.09)}
 .estado h2{font-family:'Cormorant Garamond',serif;color:#2D5750;font-size:24px;margin-bottom:6px}
 .estado a{display:inline-block;margin-top:16px;background:linear-gradient(120deg,#2D5750,#3D6E65,#2BAA8A);color:#fff;text-decoration:none;padding:11px 18px;border-radius:11px;font-weight:700}
-footer{text-align:center;font-size:11px;color:#9AB6B0;padding:18px}
+footer{text-align:center;font-size:11px;color:#4F6B66;padding:18px}
 footer a{color:#1E7D66;font-weight:700;text-decoration:none}
 @media (max-width:640px){
   .top-r #quien{display:none}
@@ -102,7 +107,7 @@ function cargarModulo() {
   return new Promise((ok, fail) => {
     if (window.PFCRM) return ok();
     const s = document.createElement('script');
-    s.src = '/cotizador/crm/crm.js?v=1';
+    s.src = '/cotizador/crm/crm.js?v=2';
     s.onload = () => ok();
     s.onerror = () => fail(new Error('No se pudo cargar el módulo de base de datos. Recarga la página.'));
     document.head.appendChild(s);
@@ -110,6 +115,10 @@ function cargarModulo() {
 }
 
 async function iniciar() {
+  // El módulo de la base de datos se descarga YA, mientras se comprueba la sesión y el
+  // rol (antes esperaba a terminar la comprobación: un viaje de red de más).
+  const modulo = cargarModulo();
+  modulo.catch(() => {});   // el error se muestra más abajo; aquí se evita el aviso suelto
   const { data } = await supa.auth.getSession();
   const sesion = data.session;
   if (!sesion) return mostrarEstado('sin-sesion');
@@ -117,7 +126,7 @@ async function iniciar() {
   const rol = String((perfil && perfil.rol) || '').toLowerCase();
   if (rol !== 'superadmin') return mostrarEstado('sin-permiso');
   $('quien').textContent = ((perfil && perfil.nombre) || sesion.user.email) + ' · Superadmin';
-  await cargarModulo();
+  await modulo;
   // El módulo pide el token vigente antes de cada llamada (Supabase lo renueva solo si caducó).
   window.PFCRM.freshToken = async () => {
     const { data: d } = await supa.auth.getSession();
