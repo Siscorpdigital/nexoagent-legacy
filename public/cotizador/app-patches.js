@@ -103,6 +103,20 @@
     if ($('pfLoading')) $('pfLoading').style.display = 'none';
   }
 
+  // Si el servidor de datos (Supabase) no responde, no dejar la pantalla en
+  // «Conectando…» para siempre: cortar a los 20 s y explicar qué pasa.
+  const ESPERA_MAX_MS = 20000;
+  const MSG_SIN_RESPUESTA =
+    'El servidor de datos no responde. Intente de nuevo en unos minutos; ' +
+    'si continúa, avise al administrador (la base de datos puede estar en pausa).';
+  function conTiempoLimite(promesa) {
+    let t;
+    const limite = new Promise((_, rechazar) => {
+      t = setTimeout(() => rechazar(new Error(MSG_SIN_RESPUESTA)), ESPERA_MAX_MS);
+    });
+    return Promise.race([promesa, limite]).finally(() => clearTimeout(t));
+  }
+
   // ───────── Toast / aviso ─────────
   function toast(msg, kind) {
     let t = $('pfToast');
@@ -178,8 +192,8 @@
     }
     showLoading('Ingresando…');
     try {
-      const prof = await DB.session.login(raw, pass);
-      await DB.refresh();
+      const prof = await conTiempoLimite(DB.session.login(raw, pass));
+      await conTiempoLimite(DB.refresh());
       const legacy = makeLegacyUser(prof);
       window.currentUser = legacy;
       hideLoading();
@@ -896,7 +910,7 @@
     // 2) ¿Hay sesión activa?
     showLoading('Conectando…');
     try {
-      const prof = await DB.session.restore();
+      const prof = await conTiempoLimite(DB.session.restore());
       if (prof) {
         if (!prof.active) {
           await DB.session.logout();
@@ -906,7 +920,7 @@
           window.showLoginErr && window.showLoginErr('Su cuenta está desactivada.');
           return;
         }
-        await DB.refresh();
+        await conTiempoLimite(DB.refresh());
         const legacy = makeLegacyUser(prof);
         window.currentUser = legacy;
         hideLoading();
@@ -933,7 +947,9 @@
       $('loginScreen').style.display = 'flex';
       $('appMain').classList.add('hidden');
       window.showLoginErr && window.showLoginErr(
-        'No se pudo conectar a la base de datos. Revise su conexión a internet y supabase-config.js. (' + e.message + ')'
+        e && e.message === MSG_SIN_RESPUESTA
+          ? MSG_SIN_RESPUESTA
+          : 'No se pudo conectar a la base de datos. Revise su conexión a internet. (' + (e && e.message) + ')'
       );
     }
   }
