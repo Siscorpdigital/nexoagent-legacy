@@ -95,7 +95,7 @@
         if (res.ok) return j;
         var msg = (j && j.error) || '';
         if (res.status === 401) msg = 'La sesión ha caducado. Vuelve a entrar al cotizador.';
-        else if (res.status === 403) msg = msg || 'Solo Admin y Superadmin pueden usar la base de datos.';
+        else if (res.status === 403) msg = msg || 'Solo los usuarios Superadmin pueden usar la base de datos.';
         else if (res.status === 404 || res.status === 405) msg = 'El servicio de base de datos no está disponible en este entorno.';
         else if (!msg) msg = 'Error del servidor (' + res.status + ').';
         var err = new Error(msg); err.status = res.status; err.data = j; throw err;

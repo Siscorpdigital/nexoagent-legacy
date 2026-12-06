@@ -92,7 +92,7 @@ function mostrarEstado(tipo, detalle) {
   if (tipo === 'sin-sesion') {
     e.innerHTML = '<h2>Inicia sesión</h2><p>Entra al cotizador con tu usuario para usar la base de datos.</p><a href="/cotizador/">Ir al cotizador</a>';
   } else if (tipo === 'sin-permiso') {
-    e.innerHTML = '<h2>Acceso restringido</h2><p>Solo los usuarios Admin y Superadmin pueden usar la base de datos y las campañas de correo.</p><a href="/cotizador/">← Volver al cotizador</a>';
+    e.innerHTML = '<h2>Acceso restringido</h2><p>Solo los usuarios Superadmin pueden usar la base de datos y las campañas de correo.</p><a href="/cotizador/">← Volver al cotizador</a>';
   } else {
     e.innerHTML = '<h2>No se pudo cargar</h2><p>' + esc(detalle || '') + '</p><a href="/cotizador/base-datos.html">Reintentar</a>';
   }
@@ -115,8 +115,8 @@ async function iniciar() {
   if (!sesion) return mostrarEstado('sin-sesion');
   const { data: perfil } = await supa.from('profiles').select('*').eq('id', sesion.user.id).maybeSingle();
   const rol = String((perfil && perfil.rol) || '').toLowerCase();
-  if (rol !== 'admin' && rol !== 'superadmin') return mostrarEstado('sin-permiso');
-  $('quien').textContent = ((perfil && perfil.nombre) || sesion.user.email) + ' · ' + (rol === 'superadmin' ? 'Superadmin' : 'Admin');
+  if (rol !== 'superadmin') return mostrarEstado('sin-permiso');
+  $('quien').textContent = ((perfil && perfil.nombre) || sesion.user.email) + ' · Superadmin';
   await cargarModulo();
   // El módulo pide el token vigente antes de cada llamada (Supabase lo renueva solo si caducó).
   window.PFCRM.freshToken = async () => {

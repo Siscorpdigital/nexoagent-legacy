@@ -2263,7 +2263,7 @@ body{padding-bottom:36px}
 
     <!-- Accesos de Admin y Superadmin -->
     <div class="hidden" id="admAccesos" style="display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 16px">
-      <a class="btn btn-o" href="/cotizador/base-datos.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">📇 Base de datos y campañas</a>
+      <a class="btn btn-o hidden" id="admBaseDatosLink" href="/cotizador/base-datos.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">📇 Base de datos y campañas</a>
       <a class="btn btn-o" href="/cotizador/tarjetas.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">🪪 Tarjetas digitales</a>
     </div>
 
@@ -3523,6 +3523,12 @@ function canAccessTarjetas() {
   const r = String(u._realRol || u.rol || '').toLowerCase();
   return r === 'admin' || r === 'superadmin';
 }
+// Base de datos y campañas de correo: solo Superadmin.
+function canAccessBaseDatos() {
+  const u = window.currentUser || currentUser;
+  if (!u) return false;
+  return String(u._realRol || u.rol || '').toLowerCase() === 'superadmin';
+}
 function updateNexoAccess() {
   const ok = canAccessNexo();
   const nav = $('nav-nexo');   if (nav) nav.classList.toggle('hidden', !ok);
@@ -3530,9 +3536,11 @@ function updateNexoAccess() {
   const tj = canAccessTarjetas();
   const nt = $('nav-tarjetas');     if (nt) nt.classList.toggle('hidden', !tj);
   const ht = $('histTarjetasBtn');  if (ht) ht.classList.toggle('hidden', !tj);
-  // Base de datos y campañas de correo: mismos permisos que las tarjetas (Admin y Superadmin).
-  const nb = $('nav-basedatos');    if (nb) nb.classList.toggle('hidden', !tj);
-  const hbd = $('histBaseDatosBtn'); if (hbd) hbd.classList.toggle('hidden', !tj);
+  // Base de datos y campañas de correo: solo Superadmin.
+  const bd = canAccessBaseDatos();
+  const nb = $('nav-basedatos');    if (nb) nb.classList.toggle('hidden', !bd);
+  const hbd = $('histBaseDatosBtn'); if (hbd) hbd.classList.toggle('hidden', !bd);
+  const abd = $('admBaseDatosLink'); if (abd) abd.classList.toggle('hidden', !bd);
   const acc = $('admAccesos');      if (acc) acc.classList.toggle('hidden', !tj);
 }
 window.updateNexoAccess = updateNexoAccess;
