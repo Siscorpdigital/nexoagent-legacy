@@ -2261,6 +2261,12 @@ body{padding-bottom:36px}
       <button class="btn btn-p" style="height:40px;padding:0 18px;font-size:13px" onclick="openNewUser()">+ Nuevo usuario</button>
     </div>
 
+    <!-- Accesos de Admin y Superadmin -->
+    <div class="hidden" id="admAccesos" style="display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 16px">
+      <a class="btn btn-o" href="/cotizador/base-datos.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">📇 Base de datos y campañas</a>
+      <a class="btn btn-o" href="/cotizador/tarjetas.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">🪪 Tarjetas digitales</a>
+    </div>
+
     <!-- Tabla de usuarios -->
     <div class="tw rcards" style="margin-bottom:16px">
       <table id="admTable">
@@ -3527,6 +3533,7 @@ function updateNexoAccess() {
   // Base de datos y campañas de correo: mismos permisos que las tarjetas (Admin y Superadmin).
   const nb = $('nav-basedatos');    if (nb) nb.classList.toggle('hidden', !tj);
   const hbd = $('histBaseDatosBtn'); if (hbd) hbd.classList.toggle('hidden', !tj);
+  const acc = $('admAccesos');      if (acc) acc.classList.toggle('hidden', !tj);
 }
 window.updateNexoAccess = updateNexoAccess;
 function openNexo() {
@@ -3541,6 +3548,7 @@ function closeNexo() { $('nexoScreen').classList.add('hidden'); }
 
 /* ── Admin Panel ── */
 function openAdmin() {
+  if (typeof updateNexoAccess === 'function') updateNexoAccess();
   renderAdminTable();
   closeAdmForm();
   $('admSearch').value = '';
