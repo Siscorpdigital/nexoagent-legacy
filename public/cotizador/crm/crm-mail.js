@@ -18,6 +18,8 @@
   }
   syncSenders();
   var DEFAULT_SENDER = function () { return SENDERS[0][0]; };
+  // Las campañas salen de no_responder@: las respuestas van por defecto al buzón comercial.
+  var DEFAULT_REPLY_TO = 'comercializacion@previsionfamiliar.com.ve';
   var TOKENS = [
     ['nombre', 'Primer nombre'], ['nombres', 'Nombres'], ['apellidos', 'Apellidos'], ['nombre_completo', 'Nombre completo'], ['email', 'Correo'], ['telefono', 'Teléfono'],
     ['ciudad', 'Ciudad'], ['plan', 'Plan contratado'], ['remitente', 'Nombre del remitente'], ['remitente_email', 'Correo del remitente'], ['direccion_postal', 'Datos de la empresa (pie)'], ['baja', 'Enlace de baja']
@@ -347,7 +349,8 @@
     var c = DET.c, s = c.stats, k = c.counts || {}, links = DET.links || [], wh = DET.wh || {};
     if (!s || !k.sent) { host.innerHTML = ''; return; }
     var hook = s.delivered > 0 || s.bounced > 0 || s.complained > 0, track = c.track !== false, base = engBase(c);
-    var needHook = wh.configured ? 'esperando avisos de Resend' : 'requiere el webhook';
+    var smtp = C.S.senders && C.S.senders.provider === 'smtp';
+    var needHook = smtp ? 'no disponible con Google' : (wh.configured ? 'esperando avisos de Resend' : 'requiere el webhook');
     var html = '<div class="crm-h4" style="margin:18px 0 0">Resultados</div><div class="crm-kpis">' +
       tile(hook ? num(s.delivered) : '—', 'Entregados', hook ? pct(s.delivered, k.sent) + ' de los enviados' : needHook) +
       tile(track ? num(s.opened) : '—', 'Abiertos', track ? pct(s.opened, base) + (s.opens > s.opened ? ' · ' + num(s.opens) + ' aperturas' : '') : 'medición desactivada', '#17817D') +
@@ -356,7 +359,8 @@
       tile(hook ? num(s.bounced) : '—', 'Rebotados', hook ? pct(s.bounced, k.sent) + (s.hardBounced ? ' · ' + num(s.hardBounced) + (s.hardBounced === 1 ? ' definitivo' : ' definitivos') : '') : needHook, s.bounced ? '#C23B3B' : '') +
       tile(hook ? num(s.complained) : '—', 'Marcaron spam', hook ? pct(s.complained, base) : needHook, s.complained ? '#C23B3B' : '') +
       tile(num(s.unsubscribed), 'Bajas', pct(s.unsubscribed, base)) + '</div>';
-    if (!hook) html += '<div class="crm-note">' + (wh.configured ? 'El webhook de Resend está configurado pero todavía no ha llegado ningún aviso de esta campaña.' : 'Para ver <b>entregados, rebotes y spam</b> conecta el webhook de Resend (pestaña «Envío», apartado «Cómo dejarlo listo»). Aperturas, clics y bajas ya se miden sin configurar nada.') + '</div>';
+    if (!hook && smtp) html += '<div class="crm-note">Los correos salen por Google Workspace: Google no informa de entregas ni de spam, y los <b>rebotes</b> (direcciones que no existen) llegan como correos al buzón de <b>' + esc(((C.S.senders.senders || [])[0] || {}).email || 'no_responder@') + '</b>. Si una dirección rebota, dala de baja o corrígela en Contactos.</div>';
+    else if (!hook) html += '<div class="crm-note">' + (wh.configured ? 'El webhook de Resend está configurado pero todavía no ha llegado ningún aviso de esta campaña.' : 'Para ver <b>entregados, rebotes y spam</b> conecta el webhook de Resend (pestaña «Envío», apartado «Cómo dejarlo listo»). Aperturas, clics y bajas ya se miden sin configurar nada.') + '</div>';
     html += '<details class="crm-note" style="margin-top:0"><summary style="cursor:pointer;font-weight:700">Cómo leer estos números</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.6">' +
       '<li><b>Abiertos</b> es una cifra orientativa: Apple Mail y algunos antivirus abren los correos solos (suben el dato) y los programas que bloquean imágenes no se cuentan (lo bajan). Un clic cuenta también como apertura.</li>' +
       '<li><b>Clics</b>: algunos filtros de seguridad de empresas siguen los enlaces nada más recibir el correo, así que puede haber clics que no son de una persona.</li>' +
@@ -417,8 +421,12 @@
   function defaultSchedule() { return { mode: 'now', startLocal: '', tz: BROWSER_TZ, batch: false, batchSize: 50, intervalMin: 30, windowOn: false, fromHour: 9, toHour: 18, weekdaysOnly: true }; }
   function newCampaign(opts) {
     opts = opts || {};
+    if (!C.S.senders && !opts._ready) {
+      api('senders.status').then(function (r) { C.S.senders = r; }, function () { /* sin datos: se usan los remitentes por defecto */ }).then(function () { newCampaign(Object.assign({}, opts, { _ready: true })); });
+      return;
+    }
     syncSenders();
-    var init = { name: '', sender: DEFAULT_SENDER(), senderName: '', replyTo: '', subject: '', html: '', target: opts.target || { all: true }, count: opts.count, schedule: defaultSchedule() };
+    var init = { name: '', sender: DEFAULT_SENDER(), senderName: '', replyTo: DEFAULT_REPLY_TO, subject: '', html: '', target: opts.target || { all: true }, count: opts.count, schedule: defaultSchedule() };
     if (opts.template) {
       api('templates.get', { id: opts.template }).then(function (r) { init.subject = r.template.subject; init.html = r.template.html; init.name = r.template.name; init.templateId = opts.template; wizard(init); }, function (e) { toast(e.message, 'err'); });
       return;
@@ -533,7 +541,9 @@
       if (!s) { note.innerHTML = ''; return; }
       var cur = (s.senders || []).filter(function (x) { return x.email === F('sender').value; })[0];
       var html = '';
-      if (!s.configured) html = '<div class="crm-warn">El envío todavía no está configurado (falta la clave de Resend). Puedes preparar y guardar la campaña, pero no lanzarla. Mira la pestaña «Envío».</div>';
+      if (!s.configured) html = '<div class="crm-warn">El envío todavía no está configurado (faltan <code>SMTP_USER</code> y <code>SMTP_PASS</code> en Vercel). Puedes preparar y guardar la campaña, pero no lanzarla. Mira la pestaña «Envío».</div>';
+      else if (s.provider === 'smtp' && s.smtpOk === false) html = '<div class="crm-warn">' + esc(s.error || 'Google no aceptó la cuenta de envío.') + ' Mira la pestaña «Envío».</div>';
+      else if (s.provider === 'smtp') html = '<div class="crm-note">Sale por Google Workspace desde <b>' + esc(F('sender').value) + '</b>. Tope: <b>' + num(s.dailyCap) + '</b> correos de campaña cada 24 horas (Google limita los envíos por cuenta); si hay más destinatarios, el resto sale solo en los días siguientes. Las respuestas llegan a la dirección de «Responder a».</div>';
       else if (cur && cur.status === 'nokey') html = '<div class="crm-warn">No hay clave de Resend para el dominio de <b>' + esc(cur.email) + '</b>. Añade <code>' + esc(cur.keyVar) + '</code> (o la clave general <code>RESEND_API_KEY</code>) en Vercel. Mira la pestaña «Envío».</div>';
       else if (cur && (cur.status === 'missing' || cur.status === 'pending' || cur.status === 'failed' || cur.status === 'temporary_failure')) html = '<div class="crm-warn">El dominio de <b>' + esc(cur.email) + '</b> ' + (cur.status === 'missing' ? 'no está dado de alta en Resend' : 'aún no está verificado en Resend') + '. Verifícalo en resend.com/domains antes de lanzar la campaña.</div>';
       note.innerHTML = html;
@@ -678,6 +688,7 @@
           W.force = true; m.close(); C.setTab('campaigns');
           toast('Campaña programada: ' + num(r.campaign.total) + ' correos. Primer envío: ' + fmtTz(r.first, schedulePayload().tz) + '.');
           if (r.restricted) toast('Aviso: tu clave de Resend es de solo envío, así que no se pudo comprobar que el dominio esté verificado.', 'err');
+          if (r.overCap) toast('Hay más de ' + num(r.dailyCap) + ' destinatarios: por el límite de Google, el envío se reparte solo en varios días.');
           C.refreshDeliveryDot();
         }, function (er) { fail(er.message); });
       }
@@ -692,28 +703,32 @@
       C.S.senders = s; syncSenders(); C.refreshDeliveryDot();
       if (C.S.tab !== 'delivery') return;
       function row(ok, title, detail) { return '<div class="crm-sender"><div><b>' + title + '</b><div class="crm-sub">' + detail + '</div></div><span class="crm-badge ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn') + '">' + (ok === true ? 'Listo' : ok === false ? 'Falta' : 'Opcional') + '</span></div>'; }
-      var own = (s.senders || []).filter(function (x) { return x.keySource === 'own'; }).length;
-      var stl = { verified: ['Verificado', 'ok'], pending: ['Pendiente', 'warn'], not_started: ['Pendiente', 'warn'], failed: ['Falló', 'bad'], temporary_failure: ['Fallo temporal', 'warn'], missing: ['No registrado', 'bad'], nokey: ['Sin clave', 'bad'], unknown: ['Sin comprobar', ''] };
+      var acct = ((s.senders || [])[0] || {}).email || 'no_responder@previsionfamiliar.com.ve';
+      var cuenta = s.provider === 'smtp'
+        ? row(s.smtpOk !== false, 'Cuenta de Google Workspace', s.smtpOk === false ? esc(s.error || 'Google no aceptó la cuenta.') : 'Las campañas salen desde <b>' + esc(acct) + '</b> con la contraseña de aplicación guardada en Vercel (<code>SMTP_USER</code> / <code>SMTP_PASS</code>).')
+        : s.provider === 'resend'
+          ? row(!s.error, 'Resend', s.error ? esc(s.error) : 'Las campañas salen a través de Resend.')
+          : row(false, 'Cuenta de envío', 'Faltan <code>SMTP_USER</code> y <code>SMTP_PASS</code> en Vercel (la cuenta <b>no_responder@previsionfamiliar.com.ve</b> y su contraseña de aplicación de Google).');
+      var tope = s.dailyCap
+        ? '<div class="crm-sender"><div><b>Tope diario</b><div class="crm-sub">' + num(s.sentLast24h) + ' de ' + num(s.dailyCap) + ' correos de campaña en las últimas 24 horas. Google limita los envíos por cuenta (unos 2.000 al día, compartidos con las cotizaciones y emisiones); el tope deja margen para ellas. Lo que no cabe sale solo cuando hay cupo.</div></div></div>'
+        : '';
       body.innerHTML =
-        '<div class="crm-g2" style="gap:16px;align-items:start"><div class="crm-card"><div class="crm-h4">Estado del servicio de envío</div><p class="crm-sub" style="margin:0 0 6px">Los correos salen a través de Resend.</p>' +
-        row(s.configured, 'Claves de Resend (RESEND_API_KEY y RESEND_API_KEY_&lt;DOMINIO&gt;)', s.configured ? ((s.generalKey ? 'Clave general configurada' : 'Sin clave general') + ' · ' + num(own) + ' dominio' + (own === 1 ? '' : 's') + ' con clave propia.' + (s.restricted ? ' Alguna clave es de solo envío (no permite comprobar sus dominios desde aquí).' : '') + (s.error ? ' Resend respondió: ' + esc(s.error) : '')) : 'Añádela en Vercel (ver pasos abajo).') +
+        '<div class="crm-g2" style="gap:16px;align-items:start"><div class="crm-card"><div class="crm-h4">Estado del servicio de envío</div>' +
+        cuenta + tope +
         row(true, 'Medición de aperturas y clics', 'Activa por defecto en cada campaña, sin configurar nada (se puede desactivar campaña a campaña).') +
-        row(s.webhook && s.webhook.secret ? true : null, 'Avisos de Resend: entregados, rebotes y spam (RESEND_WEBHOOK_SECRET)', s.webhook && s.webhook.secret ? (num(s.webhook.accounts) + ' cuenta' + (s.webhook.accounts === 1 ? '' : 's') + ' de Resend · ' + (s.webhook.last ? 'Conectado · último aviso recibido el ' + esc(C.fmtDate(s.webhook.last)) + '.' : 'todavía no ha llegado ningún aviso (llegarán en cuanto salga un correo).')) : 'Sin esto las campañas no muestran entregados, rebotes ni spam. Pasos abajo.') +
+        row(true, 'Bajas', 'Cada correo lleva su enlace de baja; quien lo pulsa queda excluido de todas las campañas.') +
+        (s.provider === 'smtp' ? '<div class="crm-sender"><div><b>Rebotes</b><div class="crm-sub">Con Google, las direcciones que no existen devuelven un aviso al buzón de <b>' + esc(acct) + '</b>. Revísalo de vez en cuando y da de baja o corrige esas direcciones en Contactos.</div></div></div>'
+          : row(s.webhook && s.webhook.secret ? true : null, 'Avisos de Resend: entregados, rebotes y spam (RESEND_WEBHOOK_SECRET)', s.webhook && s.webhook.secret ? (s.webhook.last ? 'Conectado · último aviso el ' + esc(C.fmtDate(s.webhook.last)) + '.' : 'Todavía no ha llegado ningún aviso.') : 'Opcional: conecta el webhook en Resend con la dirección <code>' + esc((s.webhook && s.webhook.url) || '') + '</code>.')) +
         row(s.cronSecret ? true : null, 'Protección del proceso automático (CRON_SECRET)', s.cronSecret ? 'Definida.' : 'No es obligatoria, pero la recomendamos.') +
         '<div class="crm-sender"><div><b>Cola de envíos</b><div class="crm-sub">' + num(s.pending) + ' pendiente' + (s.pending === 1 ? '' : 's') + ' · ' + num(s.due) + ' listo' + (s.due === 1 ? '' : 's') + ' para salir ahora</div></div>' +
         '<button type="button" class="crm-btn sm blue" data-m="queue-run"' + (s.configured ? '' : ' disabled') + '>' + ico('play', 13) + ' Procesar ahora</button></div>' +
-        '<p class="crm-sub" style="margin:10px 0 0">Los envíos programados salen solos: el servidor revisa la cola cada pocos minutos. «Procesar ahora» sirve para adelantar lo que ya toca enviar.</p></div>' +
-        '<div class="crm-card"><div class="crm-h4">Remitentes</div><p class="crm-sub" style="margin:0 0 6px">Cada dirección necesita su dominio verificado en Resend (SPF y DKIM).</p>' +
-        s.senders.map(function (x) { var b = stl[x.status] || [x.status, '']; return '<div class="crm-sender"><div><b>' + esc(x.email) + '</b><div class="crm-sub">' + esc(x.name) + ' · ' + (x.keySource === 'own' ? 'clave propia' : x.keySource === 'general' ? 'clave general' : 'añade <code>' + esc(x.keyVar) + '</code>') + '</div></div><span class="crm-badge ' + b[1] + '">' + b[0] + '</span></div>'; }).join('') +
-        '<p class="crm-sub" style="margin:10px 0 0"><a href="https://resend.com/domains" target="_blank" rel="noopener">Gestionar dominios en Resend ↗</a></p></div></div>' +
-        '<div class="crm-card" style="margin-top:16px"><div class="crm-h4">Cómo dejarlo listo</div><ol style="margin:8px 0 0;padding-left:20px;line-height:1.7;color:var(--k-ink2)">' +
-        '<li>Crea una cuenta en <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> y añade cada dominio desde el que vayas a enviar. Resend te da los registros DNS (SPF, DKIM) que debes copiar en tu proveedor de dominios; espera a que aparezcan como «Verificado».</li>' +
-        '<li>En Resend, crea una <b>API Key</b>. Con permiso «Acceso total» este panel puede además comprobar el estado de los dominios; con «Solo envío» también funciona.</li>' +
-        '<li>En Vercel → tu proyecto → Settings → Environment Variables, añade <code>RESEND_API_KEY</code> con esa clave y, si quieres proteger el proceso automático, <code>CRON_SECRET</code> con un texto largo aleatorio. Después, vuelve a desplegar.</li>' +
-        '<li>Vuelve a esta pestaña: «Clave de Resend» debe aparecer como <b>Listo</b>. Envía una prueba a tu correo desde Plantillas o Campañas antes del primer envío real.</li>' +
-        '<li><b>Dominios repartidos en varias cuentas de Resend:</b> una clave solo envía desde los dominios de su cuenta. Deja en <code>RESEND_API_KEY</code> la clave de la cuenta principal y, para cada dominio que esté en otra cuenta, añade su clave propia con el nombre <code>RESEND_API_KEY_&lt;DOMINIO&gt;</code>, con el dominio en mayúsculas y «_» en lugar de «.» (ej.: <code>RESEND_API_KEY_NEXOMEDAPP_COM</code>). Cada remitente de la derecha indica el nombre exacto que le corresponde. Crea además un webhook en <b>cada</b> cuenta (misma dirección) y guarda el secreto de la segunda como <code>RESEND_WEBHOOK_SECRET_2</code>.</li>' +
-        '<li><b>Entregados, rebotes y spam</b> (opcional, recomendado): en Resend → <b>Webhooks</b> → Add Webhook, pon la dirección <code>' + esc((s.webhook && s.webhook.url) || '') + '</code>, marca <code>email.delivered</code>, <code>email.bounced</code>, <code>email.complained</code> y <code>email.suppressed</code>, y copia el <i>Signing Secret</i> (empieza por <code>whsec_</code>). En Vercel añádelo como <code>RESEND_WEBHOOK_SECRET</code> y vuelve a desplegar. Las aperturas, los clics y las bajas no lo necesitan.</li></ol>' +
-        '<div class="crm-note" style="margin:14px 0 0"><b>Buenas prácticas:</b> escribe solo a clientes y personas que te dieron su correo, usa tandas pequeñas al principio (50–100 al día) y auméntalas poco a poco, y atiende las bajas: cada correo lleva su enlace de baja y quien lo pulsa queda excluido de todas las campañas. Los planes de Resend tienen límites diarios y mensuales de envío; consúltalos antes de lanzar listas grandes.</div></div>';
+        '<p class="crm-sub" style="margin:10px 0 0">Los envíos programados salen solos: el servidor revisa la cola cada 5 minutos. «Procesar ahora» sirve para adelantar lo que ya toca enviar.</p></div>' +
+        '<div class="crm-card"><div class="crm-h4">Cómo funciona</div><ol style="margin:8px 0 0;padding-left:20px;line-height:1.7;color:var(--k-ink2)">' +
+        '<li>Las campañas salen desde <b>' + esc(acct) + '</b> (Google Workspace). Las respuestas de los clientes llegan a la dirección que pongas en «Responder a» (por defecto <b>' + esc(DEFAULT_REPLY_TO) + '</b>).</li>' +
+        '<li>Antes de cada campaña, usa <b>Enviar prueba</b> para ver el correo en tu buzón.</li>' +
+        '<li>En listas grandes, usa <b>envío por tandas</b> (por ejemplo, 100 cada 30 minutos en horario laboral): cuida la reputación de la cuenta y evita que Google la limite.</li>' +
+        '<li>Si cambias la contraseña de <b>' + esc(acct) + '</b>, Google anula la contraseña de aplicación: crea otra y reemplaza <code>SMTP_PASS</code> en Vercel.</li></ol>' +
+        '<div class="crm-note" style="margin:14px 0 0"><b>Buenas prácticas:</b> escribe solo a clientes y personas que te dieron su correo, y atiende las bajas. Si muchos destinatarios marcan los correos como spam, Google puede bloquear temporalmente los envíos de la cuenta.</div></div></div>';
     }, function (e) { body.innerHTML = '<div class="crm-empty"><div class="ic">' + ico('alert', 26) + '</div><h3>No se pudo comprobar el servicio</h3><p>' + esc(e.message) + '</p><button type="button" class="crm-btn" data-m="deliv-retry">Reintentar</button></div>'; });
   }
 

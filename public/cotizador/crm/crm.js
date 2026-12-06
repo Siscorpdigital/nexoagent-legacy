@@ -375,7 +375,7 @@
     api('senders.status').then(function (r) {
       S.senders = r;
       var d = $('#crm-deliv-dot');
-      if (d) d.className = 'crm-dot ' + (r.configured ? 'ok' : 'bad');
+      if (d) d.className = 'crm-dot ' + (r.configured && r.smtpOk !== false ? 'ok' : 'bad');
     }, function () { /* sin información */ });
   }
 
