@@ -69,9 +69,13 @@ export async function reclamosDeSesion(sb: SupabaseClient): Promise<Reclamos | n
   return token ? reclamosDeToken(sb, token) : null;
 }
 
-/** Una cuenta desactivada en el cotizador (profiles.active = false) no debe entrar. */
+/**
+ * Una cuenta puede usar el cotizador principal, NexoAgent y sus API si está activa
+ * (profiles.active) y no es una cuenta del Cotizador Líder (profiles.portal = 'lider'):
+ * esas cuentas solo entran por /cotizadorlider.
+ */
 export function perfilActivo(perfil: Perfil | null): boolean {
-  return !!perfil && perfil.active !== false;
+  return !!perfil && perfil.active !== false && perfil.portal !== "lider";
 }
 
 export interface UsuarioToken {

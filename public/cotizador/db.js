@@ -79,7 +79,11 @@
       // Los datos (cotizaciones, pipeline…) no dependen del perfil —el RLS filtra en el
       // servidor—, así que se piden YA, a la vez que el perfil, en vez de uno tras otro.
       _precarga = { uid: usuario.id, at: Date.now(), promise: _descargarTodo() };
-      return await _loadProfile(usuario);
+      const prof = await _loadProfile(usuario);
+      // Las cuentas del Cotizador Líder no usan este cotizador: se trata como si no hubiera sesión
+      // (sin cerrarla, para que siga abierta en su propio cotizador).
+      if (prof && prof.portal === 'lider') { state.profile = null; _precarga = null; return null; }
+      return prof;
     },
 
     async login(emailOrUsername, password) {
@@ -106,6 +110,11 @@
         await supa.auth.signOut();
         state.profile = null;
         throw new Error('Su cuenta está desactivada. Contacte al administrador.');
+      }
+      if (prof.portal === 'lider') {
+        await supa.auth.signOut();
+        state.profile = null;
+        throw new Error('Esta cuenta no tiene acceso a este cotizador. Use el enlace de acceso que le entregaron.');
       }
       _audit('login', 'session', null, null);
       return prof;
@@ -191,7 +200,8 @@
     const r = (pre && pre.uid === state.profile.id && Date.now() - pre.at < 20000)
       ? await pre.promise
       : await _descargarTodo();
-    state.users = r.users;
+    // Las cuentas del Cotizador Líder se administran desde su propio cotizador: aquí no se listan.
+    state.users = r.users.filter((u) => u.portal !== 'lider');
     state.cot   = r.cot.map(_normalizeCotRow);
     state.pipe  = r.pipe.map(_normalizePipeRow);
     state.em    = r.em.map(_normalizeEmRow);

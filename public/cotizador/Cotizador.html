@@ -863,6 +863,13 @@ body{padding-bottom:36px}
 .pc-lock-overlay{background:rgba(45,87,80,.88)}
 .pc-lock-overlay:hover{background:rgba(45,87,80,.94)}
 .pc-lock-txt{color:#fff}
+.si.done .si-lbl{color:var(--pf-teal-txt)}
+.si.done .si-num{background:var(--pf-teal-txt);border-color:var(--pf-teal-txt)}
+.kc-date{color:var(--muted)}
+.cct{color:var(--pf-teal-txt)}
+.met-kpi-val.teal{color:var(--pf-teal-txt)}
+.met-table td[style*="var(--pf-orange)"]{color:var(--pf-orange-txt)!important}
+.met-table td[style*="var(--pf-teal)"]{color:var(--pf-teal-txt)!important}
 /* Texto solo para lectores de pantalla + foco visible al navegar con teclado */
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :where(button,a,summary,[role="button"],[tabindex="0"]):focus-visible{outline:3px solid var(--pf-orange);outline-offset:2px}
@@ -982,6 +989,9 @@ body{padding-bottom:36px}
       </a>
       <a class="sb-item hidden" id="nav-basedatos" href="/cotizador/base-datos.html">
         <span class="sb-icon">📇</span><span class="sb-txt">Base de datos</span>
+      </a>
+      <a class="sb-item hidden" id="nav-actividadlider" href="/cotizador/actividad-lider.html">
+        <span class="sb-icon">🧭</span><span class="sb-txt">Actividad Líder</span>
       </a>
     </nav>
     <div class="sb-footer">
@@ -2003,9 +2013,10 @@ body{padding-bottom:36px}
 
   <!-- Header -->
   <header class="hist-hdr">
+    <h1 class="sr-only">Control administrativo — Previsión Familiar</h1>
     <div class="logo">
       <img src="" alt="Previsión Familiar" class="logo-img" id="histLogo">
-      <div class="logo-sub-hdr" style="color:var(--pf-orange)">Control Administrativo</div>
+      <div class="logo-sub-hdr" style="color:var(--pf-orange-txt)">Control Administrativo</div>
     </div>
     <!-- Tab nav -->
     <div class="hist-tabs">
@@ -2027,13 +2038,14 @@ body{padding-bottom:36px}
       <button class="hdr-btn hidden" id="histNexoBtn" onclick="openNexo()" title="NexoAgent">🤖</button>
       <button class="hdr-btn hidden" id="histTarjetasBtn" onclick="location.href='/cotizador/tarjetas.html'" title="Tarjetas digitales">🪪</button>
       <button class="hdr-btn hidden" id="histBaseDatosBtn" onclick="location.href='/cotizador/base-datos.html'" title="Base de datos y campañas de correo">📇</button>
+      <button class="hdr-btn hidden" id="histActividadLiderBtn" onclick="location.href='/cotizador/actividad-lider.html'" title="Actividad del Cotizador Líder">🧭</button>
       <button class="hdr-btn" onclick="openPwdModal()" title="Cambiar contraseña">🔑</button>
       <button class="hdr-btn hdr-btn-logout" onclick="doLogout()" title="Cerrar sesión">⏻</button>
     </div>
   </header>
 
   <!-- ── TAB: HISTORIAL ── -->
-  <div id="htab-view-historial" class="hist-main">
+  <div id="htab-view-historial" class="hist-main" role="main">
 
     <!-- Stats bar -->
     <div class="hist-stats-bar">
@@ -2059,7 +2071,7 @@ body{padding-bottom:36px}
       <input id="histSearch" class="fi" type="text" placeholder="🔍  Buscar por nombre, cédula, correo, N° cotización…"
         oninput="renderHistorial()" style="flex:2;min-width:220px;height:40px">
       <div class="sw" style="flex:1;min-width:160px">
-        <select id="histFilterPlan" class="fsel" style="height:40px" onchange="renderHistorial()">
+        <select id="histFilterPlan" class="fsel" style="height:40px" aria-label="Filtrar por plan" onchange="renderHistorial()">
           <option value="">Todos los planes</option>
           <option value="Platinum Individual">Platinum Individual</option>
           <option value="Platinum Grupo Familiar">Platinum Grupo Familiar</option>
@@ -2068,11 +2080,11 @@ body{padding-bottom:36px}
         </select>
       </div>
       <div class="sw" style="flex:1;min-width:160px" id="histFilterAgenciaWrap">
-        <select id="histFilterAgencia" class="fsel" style="height:40px" onchange="renderHistorial()">
+        <select id="histFilterAgencia" class="fsel" style="height:40px" aria-label="Filtrar por agencia" onchange="renderHistorial()">
           <option value="">Todas las agencias</option>
         </select>
       </div>
-      <input id="histFilterDate" class="fi" type="date" style="flex:1;min-width:140px;height:40px"
+      <input id="histFilterDate" class="fi" type="date" style="flex:1;min-width:140px;height:40px" aria-label="Filtrar por fecha"
         onchange="renderHistorial()">
       <button class="btn btn-o" style="height:40px;padding:0 14px;font-size:13px" onclick="clearHistFilters()">✕ Limpiar</button>
     </div>
@@ -2102,7 +2114,7 @@ body{padding-bottom:36px}
   </div><!-- /htab-view-historial -->
 
   <!-- ── TAB: PIPELINE GLOBAL ── -->
-  <div id="htab-view-pipeline" class="hist-main hidden">
+  <div id="htab-view-pipeline" class="hist-main hidden" role="main">
 
     <!-- Global stats -->
     <div class="hist-stats-bar" style="margin-bottom:16px">
@@ -2136,17 +2148,17 @@ body{padding-bottom:36px}
       <input id="gpSearch" class="fi" type="text" placeholder="🔍  Buscar titular, cédula, N° cotización…"
         oninput="renderGlobalPipeline()" style="flex:2;min-width:200px;height:40px">
       <div class="sw" style="flex:1;min-width:160px">
-        <select id="gpFilterAgent" class="fsel" style="height:40px" onchange="renderGlobalPipeline()">
+        <select id="gpFilterAgent" class="fsel" style="height:40px" aria-label="Filtrar por agente" onchange="renderGlobalPipeline()">
           <option value="">Todos los agentes</option>
         </select>
       </div>
       <div class="sw" style="flex:1;min-width:160px" id="gpFilterAgenciaWrap">
-        <select id="gpFilterAgencia" class="fsel" style="height:40px" onchange="renderGlobalPipeline()">
+        <select id="gpFilterAgencia" class="fsel" style="height:40px" aria-label="Filtrar por agencia" onchange="renderGlobalPipeline()">
           <option value="">Todas las agencias</option>
         </select>
       </div>
       <div class="sw" style="flex:1;min-width:140px">
-        <select id="gpFilterStage" class="fsel" style="height:40px" onchange="renderGlobalPipeline()">
+        <select id="gpFilterStage" class="fsel" style="height:40px" aria-label="Filtrar por etapa" onchange="renderGlobalPipeline()">
           <option value="">Todas las etapas</option>
           <option value="lead">🔵 Nuevo Lead</option>
           <option value="contactado">🟠 Contactado</option>
@@ -2162,7 +2174,7 @@ body{padding-bottom:36px}
     <div class="pv-bar" id="gp-value-bar"></div>
 
     <!-- Global Kanban -->
-    <div class="kanban-wrap" id="gpKanban">
+    <div class="kanban-wrap" id="gpKanban" tabindex="0" role="region" aria-label="Tablero global de cotizaciones por etapa">
       <div class="kanban-col">
         <div class="kanban-col-head" style="border-top-color:var(--pf-teal)">
           <span class="kanban-col-title">🔵 Nuevo Lead</span>
@@ -2207,7 +2219,7 @@ body{padding-bottom:36px}
   </div><!-- /htab-view-pipeline -->
 
   <!-- ── TAB: MÉTRICAS ── -->
-  <div id="htab-view-metricas" class="hist-main hidden">
+  <div id="htab-view-metricas" class="hist-main hidden" role="main">
     <div id="met-container"></div>
   </div><!-- /htab-view-metricas -->
 
@@ -2291,6 +2303,7 @@ body{padding-bottom:36px}
     <!-- Accesos de Admin y Superadmin -->
     <div class="hidden" id="admAccesos" style="display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 16px">
       <a class="btn btn-o hidden" id="admBaseDatosLink" href="/cotizador/base-datos.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">📇 Base de datos y campañas</a>
+      <a class="btn btn-o hidden" id="admActividadLiderLink" href="/cotizador/actividad-lider.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">🧭 Actividad del Cotizador Líder</a>
       <a class="btn btn-o" href="/cotizador/tarjetas.html" style="height:40px;padding:0 16px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">🪪 Tarjetas digitales</a>
     </div>
 
@@ -3556,6 +3569,10 @@ function canAccessBaseDatos() {
   if (!u) return false;
   return String(u._realRol || u.rol || '').toLowerCase() === 'superadmin';
 }
+// Actividad del Cotizador Líder (lo que hacen sus usuarios): solo Superadmin.
+function canAccessActividadLider() {
+  return canAccessBaseDatos();
+}
 function updateNexoAccess() {
   const ok = canAccessNexo();
   const nav = $('nav-nexo');   if (nav) nav.classList.toggle('hidden', !ok);
@@ -3568,6 +3585,11 @@ function updateNexoAccess() {
   const nb = $('nav-basedatos');    if (nb) nb.classList.toggle('hidden', !bd);
   const hbd = $('histBaseDatosBtn'); if (hbd) hbd.classList.toggle('hidden', !bd);
   const abd = $('admBaseDatosLink'); if (abd) abd.classList.toggle('hidden', !bd);
+  // Actividad del Cotizador Líder: solo Superadmin.
+  const al = canAccessActividadLider();
+  const nal = $('nav-actividadlider');    if (nal) nal.classList.toggle('hidden', !al);
+  const hal = $('histActividadLiderBtn'); if (hal) hal.classList.toggle('hidden', !al);
+  const aal = $('admActividadLiderLink'); if (aal) aal.classList.toggle('hidden', !al);
   const acc = $('admAccesos');      if (acc) acc.classList.toggle('hidden', !tj);
 }
 window.updateNexoAccess = updateNexoAccess;

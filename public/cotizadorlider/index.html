@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>Cotizador Líder — Previsión Familiar</title>
+<link rel="icon" type="image/png" href="/favicon-pf.png">
+<link rel="apple-touch-icon" href="/favicon-pf.png">
+<link rel="preconnect" href="https://zcvqmzppsignxvxxxbav.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/cotizadorlider/estilos.css">
+<script src="/cotizador/vendor/supabase-2.45.4.min.js"></script>
+<script src="/cotizador/supabase-config.js"></script>
+<script src="/cotizadorlider/app.js" defer></script>
+<script src="/cotizadorlider/documentos.js" defer></script>
+<script src="/cotizadorlider/cotizar.js" defer></script>
+<script src="/cotizadorlider/emitir.js" defer></script>
+<script src="/cotizadorlider/gestion.js" defer></script>
+<script src="/cotizadorlider/usuarios.js" defer></script>
+<script src="/cotizadorlider/inicio.js" defer></script>
+<script src="/cotizador/a11y.js" defer></script>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+     INICIO DE SESIÓN
+══════════════════════════════════════════════════════ -->
+<div id="loginScreen" role="main" style="display:none">
+  <div class="login-bg">
+    <div class="login-card">
+      <div class="login-logo-wrap">
+        <img src="/cotizadorlider/logo-pf.webp" alt="Previsión Familiar" style="height:62px;width:auto;margin:0 auto;display:block">
+        <div class="login-tagline">Cotizador Líder · Planes Platinum</div>
+      </div>
+
+      <form class="login-form-wrap" onsubmit="doLogin();return false" novalidate>
+        <h2 class="login-title">Bienvenido</h2>
+        <p class="login-sub">Ingrese sus credenciales para acceder</p>
+
+        <div class="ff" style="margin-bottom:14px">
+          <label class="fl" for="loginEmail">Correo Electrónico</label>
+          <input id="loginEmail" class="fi" type="email" placeholder="su@correo.com" autocomplete="username" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="ff" style="margin-bottom:6px">
+          <label class="fl" for="loginPass">Contraseña</label>
+          <div style="position:relative">
+            <input id="loginPass" class="fi" type="password" placeholder="••••••••" autocomplete="current-password" style="padding-right:44px">
+            <button type="button" class="modal-eye" aria-label="Mostrar u ocultar la contraseña" onclick="toggleLoginPass()" style="top:50%;transform:translateY(-50%)">👁</button>
+          </div>
+        </div>
+
+        <div id="loginErr" class="al err hidden" role="alert" style="margin-bottom:12px;font-size:13px">
+          <span class="ai">⚠️</span><span id="loginErrMsg">Credenciales incorrectas.</span>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn btn-p" style="width:100%;margin-top:8px;height:50px;font-size:15px">Ingresar al Cotizador</button>
+
+        <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--muted)">
+          ¿Olvidó su contraseña? Contacte al coordinador de su equipo.
+        </div>
+      </form>
+
+      <div style="text-align:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+        Previsión Familiar © 2026 · Cotizador Líder
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cuenta válida pero sin acceso a este cotizador -->
+<div id="sinAcceso" class="hidden" role="main">
+  <div class="sin-acceso">
+    <h2 id="sinAccesoTitulo">Sin acceso</h2>
+    <p id="sinAccesoMsg">Su cuenta no tiene acceso al Cotizador Líder.</p>
+    <div class="acc">
+      <button class="btn btn-o" onclick="location.href='/cotizador/'">Ir al cotizador principal</button>
+      <button class="btn btn-p" onclick="cerrarSesionTotal()">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     APLICACIÓN (oculta hasta iniciar sesión)
+══════════════════════════════════════════════════════ -->
+<div id="appMain" class="hidden">
+
+<header class="app-topbar">
+  <button class="sb-toggle" onclick="toggleSidebar()" title="Menú" aria-label="Abrir el menú">☰</button>
+  <div class="logo">
+    <img class="logo-img" src="/cotizadorlider/logo-pf.webp" alt="Previsión Familiar">
+    <span class="lider-chip">Cotizador Líder</span>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="topbar-user-name"><span id="hdrUser">—</span><span class="rol-chip" id="hdrRol"></span></div>
+      <div class="topbar-user-date" id="hdrDate">—</div>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button class="hdr-btn" onclick="openPwdModal()" title="Cambiar contraseña" aria-label="Cambiar contraseña">🔑</button>
+      <button class="hdr-btn hdr-btn-logout" onclick="doLogout()" title="Cerrar sesión" aria-label="Cerrar sesión">⏻</button>
+    </div>
+  </div>
+</header>
+
+<div class="dash-layout">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-user-movil" id="sbUser"></div>
+    <nav class="sb-nav" aria-label="Menú principal">
+      <div class="sb-section-label">Operaciones</div>
+      <a class="sb-item active" id="nav-cotizar" href="#cotizar" onclick="navTo('cotizar');return false">
+        <span class="sb-icon">📋</span><span class="sb-txt">Cotizar</span>
+      </a>
+      <a class="sb-item" id="nav-emision" href="#emitir" onclick="navTo('emision');return false">
+        <span class="sb-icon">📄</span><span class="sb-txt">Emitir</span>
+      </a>
+      <div class="sb-divider"></div>
+      <div class="sb-section-label">Gestión</div>
+      <a class="sb-item" id="nav-pipeline" href="#cotizaciones" onclick="navTo('pipeline');return false">
+        <span class="sb-icon">📊</span><span class="sb-txt">Cotizaciones</span>
+        <span class="sb-badge" id="sb-badge-pipeline">0</span>
+      </a>
+      <a class="sb-item" id="nav-poremitir" href="#por-emitir" onclick="navTo('poremitir');return false">
+        <span class="sb-icon">💾</span><span class="sb-txt">Por emitir</span>
+        <span class="sb-badge" id="sb-badge-poremitir">0</span>
+      </a>
+      <a class="sb-item" id="nav-emisiones" href="#emisiones" onclick="navTo('emisiones');return false">
+        <span class="sb-icon">✅</span><span class="sb-txt">Emisiones</span>
+        <span class="sb-badge sb-badge-green" id="sb-badge-emisiones">0</span>
+      </a>
+      <div class="sb-divider"></div>
+      <div class="sb-section-label">Más herramientas</div>
+      <a class="sb-item sb-ext" id="nav-nexo" href="https://www.nexoagentai.com" target="_blank" rel="noopener noreferrer">
+        <span class="sb-icon">🤖</span><span class="sb-txt">NexoAgent</span>
+      </a>
+      <a class="sb-item sb-ext" id="nav-tarjetas" href="https://www.nexocardai.com" target="_blank" rel="noopener noreferrer">
+        <span class="sb-icon">🪪</span><span class="sb-txt">Tarjetas virtuales</span>
+      </a>
+      <div id="navConfigWrap" class="hidden">
+        <div class="sb-divider"></div>
+        <div class="sb-section-label">Configuración</div>
+        <a class="sb-item" id="nav-config" href="#configuracion" onclick="navTo('config');return false">
+          <span class="sb-icon">⚙️</span><span class="sb-txt">Usuarios</span>
+        </a>
+      </div>
+    </nav>
+    <div class="sb-footer">
+      <div style="font-size:10px;color:rgba(255,255,255,.55);text-align:center">Previsión Familiar © 2026<br>Cotizador Líder · Tarifa <span id="sbVersion">Diciembre 2026</span></div>
+    </div>
+  </aside>
+  <div class="sb-overlay hidden" id="sbOverlay" onclick="closeSidebar()"></div>
+
+  <div class="dash-content" id="dashContent">
+
+    <!-- ══ VISTA: COTIZAR ══ -->
+    <div id="view-cotizar" class="dash-view">
+
+      <div class="stp-bar" role="navigation" aria-label="Pasos de la cotización">
+        <div class="stp">
+          <div class="si active" id="si1"><div class="si-num">1</div><div class="si-lbl">Plan y Configuración</div></div>
+          <div class="sl" id="sl1"></div>
+          <div class="si" id="si2"><div class="si-num">2</div><div class="si-lbl">Personas a Cotizar</div></div>
+          <div class="sl" id="sl2"></div>
+          <div class="si" id="si3"><div class="si-num">3</div><div class="si-lbl">Cotización</div></div>
+        </div>
+      </div>
+
+      <main>
+      <h1 class="sr-only">Cotizador Líder de planes Platinum de Previsión Familiar</h1>
+
+      <!-- PASO 1 -->
+      <div id="step1" class="card">
+        <div class="ch">
+          <div class="ct">Plan y Configuración</div>
+          <div class="cs">Seleccione el plan, la modalidad, el monto de cobertura y la forma de pago</div>
+        </div>
+        <div class="cb">
+
+          <div class="sec">Datos del Agente</div>
+          <div class="fg">
+            <div class="ff">
+              <label class="fl" for="agentName">Nombre del Agente</label>
+              <input id="agentName" class="fi" type="text" placeholder="Ej. María González" autocomplete="name">
+            </div>
+            <div class="ff">
+              <label class="fl" for="quoteDate">Fecha de Cotización</label>
+              <input id="quoteDate" class="fi" type="date" readonly style="cursor:default;color:var(--muted)">
+            </div>
+          </div>
+
+          <div class="divl"></div>
+
+          <div class="sec">Datos del Titular</div>
+          <div class="fg">
+            <div class="ff">
+              <label class="fl" for="titNombres">Nombres <span style="color:var(--pf-orange)">*</span></label>
+              <input id="titNombres" class="fi" type="text" placeholder="Ej. Carlos Alberto" autocomplete="off">
+              <span class="ferr hidden" id="err-titNombres">Campo obligatorio</span>
+            </div>
+            <div class="ff">
+              <label class="fl" for="titApellidos">Apellidos <span style="color:var(--pf-orange)">*</span></label>
+              <input id="titApellidos" class="fi" type="text" placeholder="Ej. Rodríguez Pérez" autocomplete="off">
+              <span class="ferr hidden" id="err-titApellidos">Campo obligatorio</span>
+            </div>
+            <div class="ff">
+              <label class="fl" for="titCedula">Cédula de Identidad <span style="color:var(--pf-orange)">*</span></label>
+              <input id="titCedula" class="fi" type="text" placeholder="Ej. V-12.345.678" maxlength="20" autocomplete="off">
+              <span class="ferr hidden" id="err-titCedula">Campo obligatorio</span>
+            </div>
+            <div class="ff">
+              <label class="fl" for="titTelefono">Teléfono Celular <span style="color:var(--pf-orange)">*</span></label>
+              <input id="titTelefono" class="fi" type="tel" placeholder="Ej. 0414-1234567" maxlength="20" autocomplete="off">
+              <span class="ferr hidden" id="err-titTelefono">Campo obligatorio</span>
+            </div>
+            <div class="ff full">
+              <label class="fl" for="titEmail">Correo Electrónico <span style="color:var(--pf-orange)">*</span></label>
+              <input id="titEmail" class="fi" type="email" placeholder="Ej. carlos@correo.com" autocomplete="off">
+              <span class="ferr hidden" id="err-titEmail">Campo obligatorio / formato inválido</span>
+            </div>
+          </div>
+
+          <div class="divl"></div>
+
+          <div class="sec">Plan</div>
+          <div class="pcg pcg3" id="planCards" role="radiogroup" aria-label="Plan"></div>
+
+          <div class="divl"></div>
+
+          <div class="sec">Modalidad</div>
+          <div class="pcg pcg2" id="modCards" role="radiogroup" aria-label="Modalidad"></div>
+
+          <div class="divl"></div>
+
+          <div class="sec">Monto de Cobertura (USD)</div>
+          <div class="prow" id="covPills" role="radiogroup" aria-label="Monto de cobertura"></div>
+
+          <div class="divl"></div>
+
+          <div class="sec">Forma de Pago</div>
+          <div class="pay-cards pay2" id="payCards" role="radiogroup" aria-label="Forma de pago"></div>
+
+          <div class="sel-resumen" id="s1resumen"></div>
+
+          <div class="bact">
+            <div></div>
+            <div class="br">
+              <button class="btn btn-p" onclick="goS2()">Continuar — Agregar Personas &rarr;</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- PASO 2 -->
+      <div id="step2" class="card hidden">
+        <div class="ch">
+          <div class="ct">Personas a Cotizar</div>
+          <div class="cs">Ingrese los datos de cada persona a incluir en el plan</div>
+        </div>
+        <div class="cb">
+
+          <div class="cstrip" id="s2strip"></div>
+          <div id="s2capinfo"></div>
+
+          <div class="sec mt14">Afiliados</div>
+          <div id="s2alerts" role="status" aria-live="polite"></div>
+
+          <div class="tw rcards mt8">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:128px">Parentesco</th>
+                  <th>Nombre completo</th>
+                  <th style="width:62px">Sexo</th>
+                  <th style="width:124px">F. Nacimiento</th>
+                  <th style="width:50px">Edad</th>
+                  <th style="width:36px"></th>
+                </tr>
+              </thead>
+              <tbody id="ptbody"></tbody>
+            </table>
+          </div>
+
+          <button class="badd" id="btnAdd" onclick="addPerson()">
+            <span class="plus">+</span> Agregar persona
+          </button>
+
+          <div id="s2-parentescos" class="hidden" style="margin-top:20px">
+            <div class="sec">Condiciones de Afiliación y Parentescos</div>
+            <div class="par-ref-wrap">
+              <table class="par-table">
+                <thead><tr><th>Parentesco</th><th>Edad Máxima</th><th>Observación</th></tr></thead>
+                <tbody id="parRefBody"></tbody>
+              </table>
+              <div class="al warn mt8" id="parRefNota"></div>
+            </div>
+          </div>
+
+          <div class="bact">
+            <button class="btn btn-o" onclick="goS1()">&larr; Volver</button>
+            <div class="br">
+              <button class="btn btn-p" onclick="goS3()">Ver Cotización &rarr;</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- PASO 3 -->
+      <div id="step3" class="card hidden">
+        <div class="ch">
+          <div class="ct">Cotización</div>
+          <div class="cs" id="s3sub">Resumen completo</div>
+        </div>
+        <div class="cb">
+
+          <div id="s3aviso"></div>
+
+          <div class="qm">
+            <div>N° Cotización: <strong id="s3qnum">—</strong></div>
+            <div id="s3valida">—</div>
+          </div>
+
+          <div class="vbar">
+            <span class="vi">📅</span>
+            <span id="s3vigencia">—</span>
+          </div>
+
+          <div class="thero">
+            <div class="thl">
+              <div class="tlbl" id="s3heroLabel">Prima</div>
+              <div class="tamt"><span class="tcur">$</span><span id="s3total">0</span></div>
+              <div class="tper" id="s3period">—</div>
+            </div>
+            <div class="thr">
+              <div class="ppill" id="s3ppill">—</div>
+              <div class="tcl">Cobertura</div>
+              <div class="tca" id="s3cov">—</div>
+            </div>
+          </div>
+
+          <div class="sec">Formas de Pago Disponibles</div>
+          <div class="pay-breakdown" id="s3breakdown"></div>
+
+          <div class="sg">
+            <div class="sc"><div class="sch">Datos del Contrato</div><div class="scb" id="s3contract"></div></div>
+            <div class="sc"><div class="sch">Afiliados Incluidos</div><div class="scb" id="s3people"></div></div>
+          </div>
+
+          <div class="cb-block" style="margin-bottom:18px">
+            <div class="cb-head">Datos del Titular</div>
+            <div class="scb" id="s3titular"></div>
+          </div>
+
+          <div class="cb-block">
+            <div class="cb-head">Beneficios para el Titular · sin costo adicional</div>
+            <div class="ben-grid ben2" id="s3benTitular"></div>
+            <div style="padding:0 16px 14px">
+              <div class="al info">
+                <span class="ai">ℹ️</span>
+                <span>Estos beneficios están integrados automáticamente en Platinum, Platinum Premium y Platinum Especial, y aplican exclusivamente al <strong>Titular</strong>.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cb-block">
+            <div class="cb-head">Asistencia Funeraria Integral · incluida en todos los planes</div>
+            <div class="svc-grid" id="s3servicios"></div>
+          </div>
+
+          <div class="cb-block" id="s3saludBlock">
+            <div class="cb-head">Beneficios de Salud del Grupo Familiar</div>
+            <div id="s3salud"></div>
+            <div class="cond-nota">Los beneficios adicionales del grupo familiar aplican según la modalidad contratada.</div>
+          </div>
+
+          <div class="cb-block">
+            <div class="cb-head">Plazos y Períodos de Carencia</div>
+            <div id="s3carencias"></div>
+          </div>
+
+          <div class="cb-block">
+            <div class="cb-head">Condiciones de Afiliación</div>
+            <div class="tc2" id="s3condiciones"></div>
+          </div>
+
+          <div class="al info" style="margin-bottom:18px">
+            <span class="ai">📌</span>
+            <span id="s3nota">Esta cotización es de carácter referencial y no constituye un contrato.</span>
+          </div>
+
+          <div class="bact">
+            <button class="btn btn-o" onclick="goS2()">&larr; Modificar</button>
+            <div class="br">
+              <button class="btn btn-o" onclick="downloadPdfCotizacion()">⬇️ Descargar PDF</button>
+              <button class="btn btn-email" onclick="openEmailModal()">✉️ Enviar por Email</button>
+              <button class="btn btn-p" onclick="saveForEmissionUI()">💾 Guardar para emitir</button>
+              <button class="btn btn-p" onclick="emitirAhora()">📄 Emitir ahora</button>
+              <button class="btn btn-g" onclick="resetAll()">+ Nueva Cotización</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      </main>
+    </div><!-- /view-cotizar -->
+
+    <!-- ══ VISTA: EMITIR (planilla) ══ -->
+    <div id="view-emision" class="dash-view hidden" role="main">
+      <div class="view-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <h1 class="view-title">Emisión de Plan Contratado</h1>
+          <p class="view-sub">Complete la solicitud de emisión — los campos con <span style="color:var(--pf-orange)">*</span> son obligatorios</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-o" style="height:38px;padding:0 14px;font-size:13px" onclick="resetPlanilla()">🔄 Limpiar</button>
+          <button class="btn btn-o" style="height:38px;padding:0 14px;font-size:13px" onclick="downloadPdfPlanilla()">⬇️ Descargar PDF</button>
+          <button class="btn btn-email" style="height:38px;padding:0 14px;font-size:13px" onclick="emailPlanilla()">✉ Enviar</button>
+          <button class="btn btn-p" style="height:38px;padding:0 14px;font-size:13px" onclick="savePlanillaEmision()">💾 Guardar Emisión</button>
+        </div>
+      </div>
+
+      <div id="planillaForm" class="planilla-wrap">
+
+        <div class="pl-header">
+          <div class="pl-header-logo"><img src="/cotizadorlider/logo-pf.webp" alt="Previsión Familiar"></div>
+          <div class="pl-header-title">
+            <div class="pl-main-title">SOLICITUD DE PLAN CONTRATADO</div>
+            <div class="pl-sub-title">PLANES PLATINUM · ACCIDENTES PERSONALES Y SERVICIO FUNERARIO</div>
+          </div>
+          <div class="pl-header-meta">
+            <div class="pl-meta-row"><label class="pl-meta-lbl" for="pl-nro">N° Solicitud:</label><input class="pl-input pl-input-sm" id="pl-nro" type="text" placeholder="LD-SOL-000000"></div>
+            <div class="pl-meta-row"><label class="pl-meta-lbl" for="pl-fecha">Fecha:</label><input class="pl-input pl-input-sm" id="pl-fecha" type="text" placeholder="dd/mm/aaaa" maxlength="10" oninput="plFmtDate(this)"></div>
+          </div>
+        </div>
+
+        <!-- 1. PLAN CONTRATADO -->
+        <div class="pl-section">
+          <div class="pl-section-title">1. DATOS DEL PLAN CONTRATADO</div>
+          <div class="pl-row pl-row-check">
+            <span class="pl-lbl">Tipo de Solicitud:</span>
+            <label class="pl-chk"><input type="radio" name="tipoSol" value="Emisión" checked> Emisión</label>
+            <label class="pl-chk"><input type="radio" name="tipoSol" value="Modificación"> Modificación</label>
+            <label class="pl-chk"><input type="radio" name="tipoSol" value="Inclusión"> Inclusión</label>
+          </div>
+          <div class="pl-grid pl-grid-4">
+            <div class="pl-field pl-span2">
+              <label class="pl-field-lbl" for="pl-plan">Plan y Modalidad <span class="pl-req">*</span></label>
+              <div class="pl-sel-wrap"><select class="pl-select" id="pl-plan" onchange="plPlanChange()"></select></div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-cobertura">Cobertura (USD) <span class="pl-req">*</span></label>
+              <div class="pl-sel-wrap"><select class="pl-select" id="pl-cobertura" onchange="plCostos()"></select></div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-ncontrato">N° de Contrato</label>
+              <input class="pl-input" id="pl-ncontrato" type="text" placeholder="PF-2026-000000">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-vig-desde">Vigencia Desde <span class="pl-req">*</span></label>
+              <div class="pf-date-wrap"><input class="pl-input" id="pl-vig-desde" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" oninput="plFmtDate(this)" onchange="plVigencia()"><button type="button" class="pf-cal-btn" title="Elegir en calendario" aria-label="Elegir la fecha en el calendario" onclick="pfOpenCalendar(this.previousElementSibling)">📅</button></div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-vig-hasta">Vigencia Hasta <span class="pl-req">*</span></label>
+              <div class="pf-date-wrap"><input class="pl-input" id="pl-vig-hasta" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" oninput="plFmtDate(this)"><button type="button" class="pf-cal-btn" title="Elegir en calendario" aria-label="Elegir la fecha en el calendario" onclick="pfOpenCalendar(this.previousElementSibling)">📅</button></div>
+            </div>
+            <div class="pl-field pl-span2">
+              <span class="pl-field-lbl" id="lbl-freq">Frecuencia de Pago</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-freq">
+                <label class="pl-chk"><input type="radio" name="freq" value="anual" onchange="plCostos()"> Anual</label>
+                <label class="pl-chk"><input type="radio" name="freq" value="mensual" checked onchange="plCostos()"> Mensual</label>
+              </div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-prima">Costo Comercial Anual (USD)</label>
+              <input class="pl-input pl-fijo" id="pl-prima" type="text" readonly>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-cuota" id="lbl-cuota">Cuota Mensual (USD)</label>
+              <input class="pl-input pl-fijo" id="pl-cuota" type="text" readonly>
+            </div>
+            <div class="pl-field pl-span2">
+              <label class="pl-field-lbl" for="pl-agente">Agente / Asesor</label>
+              <input class="pl-input" id="pl-agente" type="text">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. TOMADOR -->
+        <div class="pl-section">
+          <div class="pl-section-title">2. DATOS DEL TOMADOR</div>
+          <div class="pl-grid pl-grid-4">
+            <div class="pl-field pl-span2">
+              <label class="pl-field-lbl" for="pl-tom-nombre">Apellidos y Nombres <span class="pl-req">*</span></label>
+              <input class="pl-input" id="pl-tom-nombre" type="text" autocomplete="off">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-ci">C.I. / Pasaporte <span class="pl-req">*</span></label>
+              <input class="pl-input" id="pl-tom-ci" type="text" autocomplete="off">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-ecivil">Estado Civil</label>
+              <div class="pl-sel-wrap"><select class="pl-select" id="pl-tom-ecivil">
+                <option value="">Seleccione</option>
+                <option>Soltero/a</option><option>Casado/a</option>
+                <option>Divorciado/a</option><option>Viudo/a</option><option>Unión Estable</option>
+              </select></div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-nac">Nacionalidad</label>
+              <input class="pl-input" id="pl-tom-nac" type="text" placeholder="Venezolana">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-fnac">Fecha de Nacimiento</label>
+              <div class="pf-date-wrap"><input class="pl-input" id="pl-tom-fnac" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" oninput="plFmtDate(this)" onchange="plEdadTomador()"><button type="button" class="pf-cal-btn" title="Elegir en calendario" aria-label="Elegir la fecha en el calendario" onclick="pfOpenCalendar(this.previousElementSibling)">📅</button></div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-edad">Edad</label>
+              <input class="pl-input" id="pl-tom-edad" type="text" readonly style="background:var(--cream)">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-lnac">Lugar de Nacimiento</label>
+              <input class="pl-input" id="pl-tom-lnac" type="text">
+            </div>
+            <div class="pl-field pl-span4">
+              <label class="pl-field-lbl" for="pl-tom-dir">Dirección de Habitación</label>
+              <input class="pl-input" id="pl-tom-dir" type="text" autocomplete="off">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-estado">Estado</label>
+              <input class="pl-input" id="pl-tom-estado" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-muni">Municipio</label>
+              <input class="pl-input" id="pl-tom-muni" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-tel">Teléfono <span class="pl-req">*</span></label>
+              <input class="pl-input" id="pl-tom-tel" type="tel" autocomplete="off">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-email">Correo Electrónico <span class="pl-req">*</span></label>
+              <input class="pl-input" id="pl-tom-email" type="email" autocomplete="off">
+            </div>
+            <div class="pl-field pl-span2">
+              <label class="pl-field-lbl" for="pl-tom-prof">Profesión / Ocupación</label>
+              <input class="pl-input" id="pl-tom-prof" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-tom-ingreso">Ingreso Anual (USD)</label>
+              <input class="pl-input" id="pl-tom-ingreso" type="text" inputmode="decimal">
+            </div>
+            <div class="pl-field pl-span4">
+              <span class="pl-field-lbl" id="lbl-tomaseg" style="font-size:11px">¿El Tomador será el Afiliado Titular?</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-tomaseg">
+                <label class="pl-chk"><input type="radio" name="tomAseg" value="Si" checked> Sí</label>
+                <label class="pl-chk"><input type="radio" name="tomAseg" value="No"> No</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. GRUPO FAMILIAR -->
+        <div class="pl-section">
+          <div class="pl-section-title">3. GRUPO FAMILIAR A INCLUIR EN EL PLAN CONTRATADO</div>
+          <div id="pl-grupo-info" class="al info" style="margin-bottom:10px;font-size:12px"></div>
+          <div style="overflow-x:auto">
+            <table class="pl-table">
+              <thead>
+                <tr>
+                  <th style="width:32px">N°</th>
+                  <th style="width:110px">Parentesco</th>
+                  <th>Apellidos y Nombres</th>
+                  <th style="width:100px">C.I. / Pasaporte</th>
+                  <th style="width:120px">F. Nacimiento</th>
+                  <th style="width:46px">Edad</th>
+                  <th style="width:52px">Sexo</th>
+                  <th style="width:34px"></th>
+                </tr>
+              </thead>
+              <tbody id="pl-grupo-tbody"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn-o pl-add" id="pl-add-fam" style="height:34px;padding:0 14px;font-size:12.5px" onclick="plAddFamiliar()">+ Agregar familiar</button>
+          <div id="pl-grupo-alertas" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- 4. BENEFICIOS -->
+        <div class="pl-section">
+          <div class="pl-section-title">4. BENEFICIOS DEL PLAN CONTRATADO</div>
+
+          <div class="pl-ben-wrap" style="margin-bottom:18px">
+            <div class="pl-ben-left">
+              <div class="pl-cov-head" style="margin-bottom:10px">Servicio Funerario Contratado</div>
+              <div class="pl-ben-caja">
+                <div class="pl-ben-fijo"><span>Plan</span><b id="pl-ben-plan">—</b></div>
+                <div class="pl-ben-fijo"><span>Cobertura funeraria (USD)</span><b id="pl-ben-cov">—</b></div>
+              </div>
+              <div id="pl-ben-servicios" style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5"></div>
+            </div>
+
+            <div class="pl-ben-left">
+              <div class="pl-cov-head" style="margin-bottom:10px">Beneficios del Titular · sin costo adicional</div>
+              <div class="pl-ben-caja" id="pl-ben-titular"></div>
+              <div class="pl-cov-head" style="margin:14px 0 10px">Beneficios de Salud del Grupo Familiar</div>
+              <div class="pl-ben-caja" id="pl-ben-salud"></div>
+            </div>
+          </div>
+
+          <div class="pl-cov-head" style="margin-bottom:8px">Beneficiarios en caso de Fallecimiento del Titular</div>
+          <div class="pl-scroll">
+          <table class="pl-table pl-table-cov" style="width:100%;table-layout:fixed;min-width:540px">
+            <colgroup><col style="width:35%"><col style="width:22%"><col style="width:18%"><col style="width:15%"><col style="width:10%"></colgroup>
+            <thead>
+              <tr><th>Apellidos y Nombres</th><th>C.I. / Pasaporte</th><th>Parentesco</th><th>Teléfono</th><th style="text-align:center">%</th></tr>
+            </thead>
+            <tbody id="pl-benef-tbody"></tbody>
+          </table>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);padding:5px 0 0">
+            ⚠️ La sumatoria del porcentaje de participación debe ser igual al <strong>100%</strong>
+          </div>
+        </div>
+
+        <!-- 5. SALUD -->
+        <div class="pl-section">
+          <div class="pl-section-title">5. DECLARACIÓN DE SALUD</div>
+          <div class="pl-scroll">
+          <table class="pl-table pl-table-salud" style="width:100%;margin-bottom:16px;min-width:460px">
+            <thead><tr><th>Pregunta</th><th style="width:48px;text-align:center">Sí</th><th style="width:48px;text-align:center">No</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>1. ¿Se encuentra usted y su grupo familiar en buen estado de salud?</td>
+                <td class="pl-td-check"><input type="radio" name="s1" value="S" aria-label="Pregunta 1: Sí"></td>
+                <td class="pl-td-check"><input type="radio" name="s1" value="N" checked aria-label="Pregunta 1: No"></td>
+              </tr>
+              <tr>
+                <td>2. ¿Estuvo en Control médico u Hospitalizado por Tratamiento o Intervención Quirúrgica en los últimos cinco (5) años?</td>
+                <td class="pl-td-check"><input type="radio" name="s2" value="S" aria-label="Pregunta 2: Sí"></td>
+                <td class="pl-td-check"><input type="radio" name="s2" value="N" checked aria-label="Pregunta 2: No"></td>
+              </tr>
+              <tr>
+                <td>3. ¿Padece de alguna Enfermedad o Afección?</td>
+                <td class="pl-td-check"><input type="radio" name="s3" value="S" aria-label="Pregunta 3: Sí"></td>
+                <td class="pl-td-check"><input type="radio" name="s3" value="N" checked aria-label="Pregunta 3: No"></td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="al info" style="margin-bottom:12px;font-size:12px">
+            <span class="ai">ℹ️</span>
+            <span>Las preexistencias declaradas en la solicitud tienen un período de carencia de <strong>6 meses</strong>. Declare con exactitud: la información es la base para la emisión del contrato.</span>
+          </div>
+          <div class="pl-cov-head" style="margin-bottom:8px">Detalle de Enfermedades o Afecciones (si aplica)</div>
+          <div class="pl-scroll">
+          <table class="pl-table" style="width:100%;table-layout:fixed;min-width:440px">
+            <colgroup><col style="width:35%"><col style="width:65%"></colgroup>
+            <thead><tr><th>Nombre y Apellido</th><th>Enfermedad o Afección</th></tr></thead>
+            <tbody id="pl-salud-tbody"></tbody>
+          </table>
+          </div>
+        </div>
+
+        <!-- 6. FORMA DE PAGO -->
+        <div class="pl-section">
+          <div class="pl-section-title">6. FORMA DE PAGO</div>
+          <div class="pl-grid pl-grid-4">
+            <div class="pl-field pl-span2">
+              <span class="pl-field-lbl" id="lbl-instr">Instrumento de Pago</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-instr">
+                <label class="pl-chk"><input type="radio" name="formaPago" value="Cheque"> Cheque</label>
+                <label class="pl-chk"><input type="radio" name="formaPago" value="Transferencia" checked> Transferencia</label>
+                <label class="pl-chk"><input type="radio" name="formaPago" value="Pago Móvil"> Pago Móvil</label>
+                <label class="pl-chk"><input type="radio" name="formaPago" value="Efectivo"> Efectivo</label>
+              </div>
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-banco">Banco</label>
+              <input class="pl-input" id="pl-banco" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-ref-pago">N° de Referencia / Instrumento</label>
+              <input class="pl-input" id="pl-ref-pago" type="text">
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. INTERMEDIARIO -->
+        <div class="pl-section">
+          <div class="pl-section-title">7. INTERMEDIARIO / ASESOR</div>
+          <div class="pl-grid pl-grid-4">
+            <div class="pl-field pl-span4">
+              <span class="pl-field-lbl">Comercializa</span>
+              <div class="pl-interm-fijo" id="pl-comercializador">Asociación Cooperativa Líder de Seguros para Vehículos</div>
+            </div>
+            <div class="pl-field pl-span2">
+              <label class="pl-field-lbl" for="pl-int-nombre">Apellidos y Nombres del Asesor</label>
+              <input class="pl-input" id="pl-int-nombre" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-int-codigo">Código</label>
+              <input class="pl-input" id="pl-int-codigo" type="text">
+            </div>
+            <div class="pl-field">
+              <label class="pl-field-lbl" for="pl-int-pct">% Participación</label>
+              <input class="pl-input" id="pl-int-pct" type="text" value="100%">
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. DECLARACIÓN -->
+        <div class="pl-section pl-section-declaracion">
+          <div class="pl-section-title">8. DECLARACIÓN</div>
+          <p class="pl-decl-text">Yo, <input class="pl-input pl-input-inline" id="pl-decl-nombre" type="text" placeholder="Nombre del solicitante" aria-label="Nombre del solicitante">, en mi carácter de solicitante del plan contratado o en representación de este, declaro que la información aquí suministrada es exacta, sin omisión alguna de detalle, hecho o circunstancia con el propósito de aminorar el riesgo, en el entendido que esta servirá de base a <strong>Previsión Familiar</strong> para la emisión del contrato y el cobro del costo anual. Asimismo, doy fe que el dinero utilizado para el pago proviene de una fuente lícita, no teniendo relación alguna con dinero, capitales, bienes o valores producto de actividades o acciones derivadas de operaciones ilícitas.</p>
+          <div class="pl-decl-lugar">
+            Fechado en <input class="pl-input pl-input-inline" id="pl-decl-ciudad" type="text" placeholder="Ciudad" aria-label="Ciudad">, el <input class="pl-input pl-input-inline pl-input-sm" id="pl-decl-dia" type="text" placeholder="día" aria-label="Día"> de <input class="pl-input pl-input-inline" id="pl-decl-mes" type="text" placeholder="mes" aria-label="Mes"> de <input class="pl-input pl-input-inline pl-input-sm" id="pl-decl-año" type="text" placeholder="año" aria-label="Año">.
+          </div>
+        </div>
+
+        <!-- 9. FIRMAS -->
+        <div class="pl-section">
+          <div class="pl-section-title">9. FIRMAS Y HUELLAS</div>
+          <div class="pl-firmas-grid cuatro">
+            <div class="pl-firma-box">
+              <div class="pl-firma-area"></div>
+              <div class="pl-firma-lbl">Firma y Huella del Tomador</div>
+              <div class="pl-firma-sub" id="pl-firma-ci-tom">C.I.: ___________________</div>
+            </div>
+            <div class="pl-firma-box">
+              <div class="pl-firma-area"></div>
+              <div class="pl-firma-lbl">Firma del Asesor / Intermediario</div>
+              <div class="pl-firma-sub">Código: ___________________</div>
+            </div>
+            <div class="pl-firma-box">
+              <div class="pl-firma-area"></div>
+              <div class="pl-firma-lbl">Sello de la Asociación Cooperativa Líder</div>
+              <div class="pl-firma-sub">Fecha: ___________________</div>
+            </div>
+            <div class="pl-firma-box">
+              <div class="pl-firma-area"></div>
+              <div class="pl-firma-lbl">Sello de Previsión Familiar</div>
+              <div class="pl-firma-sub">Fecha: ___________________</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. DECISIÓN -->
+        <div class="pl-section">
+          <div class="pl-section-title">10. DECISIÓN DEL SUSCRIPTOR</div>
+          <div class="pl-grid pl-grid-4" style="margin-bottom:10px">
+            <div class="pl-field">
+              <span class="pl-field-lbl" id="lbl-dec1">Aceptable</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-dec1"><label class="pl-chk"><input type="radio" name="dec-acep" value="Si"> Sí</label><label class="pl-chk"><input type="radio" name="dec-acep" value="No"> No</label></div>
+            </div>
+            <div class="pl-field">
+              <span class="pl-field-lbl" id="lbl-dec2">Plazos de Espera</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-dec2"><label class="pl-chk"><input type="radio" name="dec-esp" value="Si"> Sí</label><label class="pl-chk"><input type="radio" name="dec-esp" value="No"> No</label></div>
+            </div>
+            <div class="pl-field">
+              <span class="pl-field-lbl" id="lbl-dec3">Exclusiones Temporales</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-dec3"><label class="pl-chk"><input type="radio" name="dec-ext" value="Si"> Sí</label><label class="pl-chk"><input type="radio" name="dec-ext" value="No"> No</label></div>
+            </div>
+            <div class="pl-field">
+              <span class="pl-field-lbl" id="lbl-dec4">Exclusiones Permanentes</span>
+              <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-dec4"><label class="pl-chk"><input type="radio" name="dec-exp" value="Si"> Sí</label><label class="pl-chk"><input type="radio" name="dec-exp" value="No"> No</label></div>
+            </div>
+            <div class="pl-field pl-span4">
+              <label class="pl-field-lbl" for="pl-dec-cond">Condiciones Especiales</label>
+              <input class="pl-input" id="pl-dec-cond" type="text">
+            </div>
+          </div>
+        </div>
+
+        <div class="pl-actions-bottom">
+          <button class="btn btn-o" onclick="resetPlanilla()" style="gap:6px">🔄 Limpiar</button>
+          <button class="btn btn-o" onclick="downloadPdfPlanilla()" style="gap:6px">⬇️ Descargar PDF</button>
+          <button class="btn btn-email" onclick="emailPlanilla()" style="gap:6px">✉ Enviar al Área de Suscripciones</button>
+          <button class="btn btn-p" onclick="savePlanillaEmision()" style="gap:6px">💾 Guardar Emisión</button>
+        </div>
+
+        <div class="pl-footer">
+          <span>Previsión Familiar · Planes Platinum © 2026 · Comercializa: Asociación Cooperativa Líder de Seguros para Vehículos</span>
+          <span id="pl-footer-nro"></span>
+        </div>
+
+      </div>
+    </div><!-- /view-emision -->
+
+    <!-- ══ VISTA: COTIZACIONES (pipeline) ══ -->
+    <div id="view-pipeline" class="dash-view hidden" role="main">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h1 class="view-title">Cotizaciones — Pipeline</h1>
+            <p class="view-sub" id="pipeSub">Gestione el seguimiento de sus prospectos y clientes</p>
+          </div>
+          <div class="toolbar-gestion">
+            <div class="sw hidden" data-filtro-agente><select class="fsel" style="height:38px" aria-label="Filtrar por agente" onchange="cambiarAgente(this.value)"></select></div>
+            <input id="pipeSearch" class="fi" type="text" placeholder="🔍 Buscar…" aria-label="Buscar cotizaciones" oninput="renderPipeline()" style="height:38px;width:200px">
+            <button class="btn btn-o" style="height:38px;padding:0 12px;font-size:13px" onclick="refrescarDatos(true)" title="Actualizar" aria-label="Actualizar la lista">↻</button>
+            <button class="btn btn-p" style="height:38px;padding:0 16px;font-size:13px" onclick="navTo('cotizar')">+ Nueva Cotización</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-bar" id="pipe-value-bar"></div>
+
+      <div class="kanban-wrap" id="kanbanWrap" tabindex="0" role="region" aria-label="Tablero de cotizaciones por etapa">
+        <div class="kanban-col" id="col-lead">
+          <div class="kanban-col-head" style="border-top-color:var(--pf-teal)"><span class="kanban-col-title">🔵 Nuevo Lead</span><span class="kanban-col-count" id="cnt-lead">0</span></div>
+          <div class="kanban-cards" id="cards-lead"></div>
+        </div>
+        <div class="kanban-col" id="col-contactado">
+          <div class="kanban-col-head" style="border-top-color:var(--pf-orange)"><span class="kanban-col-title">🟠 Contactado</span><span class="kanban-col-count" id="cnt-contactado">0</span></div>
+          <div class="kanban-cards" id="cards-contactado"></div>
+        </div>
+        <div class="kanban-col" id="col-interesado">
+          <div class="kanban-col-head" style="border-top-color:#8B5CF6"><span class="kanban-col-title">🟣 Interesado</span><span class="kanban-col-count" id="cnt-interesado">0</span></div>
+          <div class="kanban-cards" id="cards-interesado"></div>
+        </div>
+        <div class="kanban-col" id="col-descartado">
+          <div class="kanban-col-head" style="border-top-color:var(--err)"><span class="kanban-col-title">🔴 Descartado</span><span class="kanban-col-count" id="cnt-descartado">0</span></div>
+          <div class="kanban-cards" id="cards-descartado"></div>
+        </div>
+        <div class="kanban-col" id="col-alcanzado">
+          <div class="kanban-col-head" style="border-top-color:var(--ok)"><span class="kanban-col-title">🟢 Alcanzado</span><span class="kanban-col-count" id="cnt-alcanzado">0</span></div>
+          <div class="kanban-cards" id="cards-alcanzado"></div>
+        </div>
+      </div>
+    </div><!-- /view-pipeline -->
+
+    <!-- ══ VISTA: POR EMITIR ══ -->
+    <div id="view-poremitir" class="dash-view hidden" role="main">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h1 class="view-title">Cotizaciones por Emitir</h1>
+            <p class="view-sub">Cotizaciones guardadas para completar la emisión más adelante</p>
+          </div>
+          <div class="toolbar-gestion">
+            <div class="sw hidden" data-filtro-agente><select class="fsel" style="height:38px" aria-label="Filtrar por agente" onchange="cambiarAgente(this.value)"></select></div>
+            <input id="peSearch" class="fi" type="text" placeholder="🔍 Buscar…" aria-label="Buscar cotizaciones por emitir" oninput="renderPorEmitir()" style="height:38px;width:200px">
+            <button class="btn btn-o" style="height:38px;padding:0 12px;font-size:13px" onclick="refrescarDatos(true)" title="Actualizar" aria-label="Actualizar la lista">↻</button>
+          </div>
+        </div>
+      </div>
+      <div class="tw rcards" style="box-shadow:var(--sh)">
+        <table>
+          <thead>
+            <tr>
+              <th>N° Cotización</th>
+              <th style="width:100px">Fecha</th>
+              <th>Titular</th>
+              <th>Plan / Cobertura</th>
+              <th style="width:110px">Costo</th>
+              <th style="width:210px"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="poremitirTbody"></tbody>
+        </table>
+      </div>
+      <div id="poremitirEmpty" class="vacio hidden">
+        <div class="ic">💾</div>
+        <div class="t1">No hay cotizaciones por emitir</div>
+        <div class="t2">Desde el resultado de una cotización, use <strong>“Guardar para emitir”</strong> para que aparezca aquí.</div>
+      </div>
+    </div><!-- /view-poremitir -->
+
+    <!-- ══ VISTA: EMISIONES ══ -->
+    <div id="view-emisiones" class="dash-view hidden" role="main">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h1 class="view-title">Emisiones Registradas</h1>
+            <p class="view-sub">Solicitudes de emisión guardadas y enviadas al Área de Suscripciones</p>
+          </div>
+          <div class="toolbar-gestion">
+            <div class="sw hidden" data-filtro-agente><select class="fsel" style="height:38px" aria-label="Filtrar por agente" onchange="cambiarAgente(this.value)"></select></div>
+            <input id="emSearch" class="fi" type="text" placeholder="🔍 Buscar…" aria-label="Buscar emisiones" oninput="renderEmisiones()" style="height:38px;width:200px">
+            <button class="btn btn-o" style="height:38px;padding:0 12px;font-size:13px" onclick="refrescarDatos(true)" title="Actualizar" aria-label="Actualizar la lista">↻</button>
+            <button class="btn btn-p" style="height:38px;padding:0 16px;font-size:13px" onclick="navTo('emision')">+ Nueva Emisión</button>
+          </div>
+        </div>
+      </div>
+      <div class="tw rcards" style="box-shadow:var(--sh)">
+        <table>
+          <thead>
+            <tr>
+              <th>N° Solicitud</th>
+              <th style="width:100px">Vigencia desde</th>
+              <th>Titular</th>
+              <th>Plan / Cobertura</th>
+              <th style="width:110px">Costo anual</th>
+              <th style="width:100px">Pago</th>
+              <th style="width:100px">Estado</th>
+              <th style="width:130px"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="emisionesTbody"></tbody>
+        </table>
+      </div>
+      <div id="emisionesEmpty" class="vacio hidden">
+        <div class="ic">📄</div>
+        <div class="t1">Sin emisiones registradas</div>
+        <div class="t2">Use <strong>Emitir</strong> para registrar los planes contratados.</div>
+      </div>
+    </div><!-- /view-emisiones -->
+
+    <!-- ══ VISTA: CONFIGURACIÓN (usuarios) ══ -->
+    <div id="view-config" class="dash-view hidden" role="main">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h1 class="view-title">Configuración — Usuarios</h1>
+            <p class="view-sub">Agregue y administre a las personas que usan el Cotizador Líder · <span id="cfg-count">0</span> usuarios</p>
+          </div>
+          <button class="btn btn-p" style="height:40px;padding:0 18px;font-size:13px" onclick="openUserModal()">+ Nuevo usuario</button>
+        </div>
+      </div>
+
+      <div class="al info cfg-aviso">
+        <span class="ai">ℹ️</span>
+        <span>Desde aquí se crean usuarios <strong>Coordinador</strong> (ve y administra a todo el equipo) y <strong>Agente</strong> (ve solo sus cotizaciones y emisiones). Los usuarios <strong>Admin</strong> y <strong>Superadmin</strong> no se crean en este cotizador.</span>
+      </div>
+
+      <div class="cfg-tools">
+        <input id="cfgSearch" class="fi" type="text" placeholder="🔍 Buscar por nombre o correo…" aria-label="Buscar usuarios" oninput="renderUsuarios()">
+      </div>
+
+      <div class="tw rcards" style="box-shadow:var(--sh)">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo (usuario)</th>
+              <th style="width:120px">Rol</th>
+              <th style="width:90px">Estado</th>
+              <th style="width:130px">Último acceso</th>
+              <th style="width:110px"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="cfgTbody"></tbody>
+        </table>
+      </div>
+      <div id="cfgEmpty" class="vacio hidden">
+        <div class="ic">👥</div>
+        <div class="t1">Aún no hay usuarios</div>
+        <div class="t2">Use <strong>“+ Nuevo usuario”</strong> para agregar al primer Coordinador o Agente.</div>
+      </div>
+    </div><!-- /view-config -->
+
+  </div><!-- /dash-content -->
+</div><!-- /dash-layout -->
+
+</div><!-- /appMain -->
+
+<!-- ══ MODAL: DETALLE DE COTIZACIÓN (lead) ══ -->
+<div id="leadModal" class="modal-bg hidden" onclick="closeLeadModalBg(event)">
+  <div class="modal" style="width:520px;max-width:96vw;max-height:90vh;overflow-y:auto">
+    <button class="modal-close" onclick="closeLeadModal()" aria-label="Cerrar">×</button>
+    <div style="margin-bottom:16px">
+      <div class="modal-title" id="lm-name">—</div>
+      <div style="font-size:12px;color:var(--pf-orange-txt,#9A5B00);font-weight:700;font-family:'Anton',sans-serif;letter-spacing:.04em" id="lm-qid">—</div>
+    </div>
+    <div class="sec">Etapa del Lead</div>
+    <div class="prow" style="margin-bottom:18px" id="lm-stages"></div>
+    <div class="sg" style="margin-bottom:14px">
+      <div class="sc"><div class="sch">Cotización</div><div class="scb" id="lm-quote"></div></div>
+      <div class="sc"><div class="sch">Titular</div><div class="scb" id="lm-titular"></div></div>
+    </div>
+    <div class="ff" style="margin-bottom:14px">
+      <label class="fl" for="lm-notas">Notas / Seguimiento</label>
+      <textarea id="lm-notas" class="fi" rows="3" style="height:auto;padding:10px 13px;resize:vertical" placeholder="Registre observaciones, llamadas, compromisos…"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
+      <button class="btn btn-o" style="height:40px;padding:0 14px;font-size:13px;color:var(--err);border-color:#FECACA" onclick="deleteLead()">🗑 Eliminar</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-o" style="height:40px;padding:0 14px;font-size:13px" onclick="emitirDesdeLead()">📄 Emitir</button>
+        <button class="btn btn-o" style="height:40px;padding:0 14px;font-size:13px" onclick="closeLeadModal()">Cancelar</button>
+        <button class="btn btn-p" style="height:40px;padding:0 14px;font-size:13px" onclick="saveLead()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: USUARIO (nuevo / editar) ══ -->
+<div id="userModal" class="modal-bg hidden" onclick="closeUserModalBg(event)">
+  <div class="modal" style="width:480px;max-width:96vw;max-height:92vh;overflow-y:auto">
+    <button class="modal-close" onclick="closeUserModal()" aria-label="Cerrar">×</button>
+    <div class="modal-title" id="userModalTitulo">Nuevo usuario</div>
+    <div class="modal-sub" id="userModalSub">La persona entrará con su correo y la contraseña que usted le asigne.</div>
+    <input type="hidden" id="usrId" value="">
+    <div class="ff" style="margin-bottom:12px">
+      <label class="fl" for="usrNombre">Nombre completo <span style="color:var(--pf-orange)">*</span></label>
+      <input id="usrNombre" class="fi" type="text" placeholder="Nombre del agente" autocomplete="off">
+    </div>
+    <div class="ff" style="margin-bottom:12px">
+      <label class="fl" for="usrEmail">Correo electrónico <span style="color:var(--pf-orange)">*</span></label>
+      <input id="usrEmail" class="fi" type="email" placeholder="correo@ejemplo.com" autocomplete="off">
+    </div>
+    <div class="ff" style="margin-bottom:12px" id="usrPassWrap">
+      <label class="fl" for="usrPass">Contraseña inicial <span style="color:var(--pf-orange)">*</span></label>
+      <input id="usrPass" class="fi" type="text" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+      <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Compártala con la persona; podrá cambiarla con el botón 🔑.</div>
+    </div>
+    <div class="ff" style="margin-bottom:12px">
+      <label class="fl" for="usrRol">Rol</label>
+      <div class="sw"><select id="usrRol" class="fsel">
+        <option value="agente">Agente — ve solo lo suyo</option>
+        <option value="coordinador">Coordinador — ve y administra al equipo</option>
+      </select></div>
+    </div>
+    <div class="ff" style="margin-bottom:12px;display:none" id="usrEstadoWrap">
+      <label class="pl-chk" style="height:40px;display:flex;align-items:center;gap:8px;font-size:13.5px"><input type="checkbox" id="usrActivo" style="width:16px;height:16px;accent-color:var(--pf-teal)"> <span>Cuenta activa</span></label>
+    </div>
+    <div id="usrErr" class="al err hidden" role="alert" style="margin-bottom:12px;font-size:13px"><span class="ai">⚠️</span><span id="usrErrMsg">—</span></div>
+    <div class="modal-btns">
+      <button class="btn btn-o" onclick="closeUserModal()">Cancelar</button>
+      <button class="btn btn-p" id="usrGuardar" onclick="saveUser()">Guardar usuario</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: CONFIRMAR CIERRE DE SESIÓN ══ -->
+<div id="logoutConfirmModal" class="modal-bg hidden">
+  <div class="modal" style="width:340px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">⏻</div>
+    <div class="modal-title" style="margin-bottom:6px">Cerrar sesión</div>
+    <div class="modal-sub" style="margin-bottom:22px">¿Está seguro de que desea salir del sistema?</div>
+    <div class="modal-btns">
+      <button class="btn btn-o" style="flex:1" onclick="cancelLogout()">Cancelar</button>
+      <button class="btn btn-p" style="flex:1;background:var(--err)" onclick="confirmLogout()">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: CAMBIAR CONTRASEÑA ══ -->
+<div id="pwdModal" class="modal-bg hidden" onclick="closePwdModalBg(event)">
+  <div class="modal" style="width:380px">
+    <button class="modal-close" onclick="closePwdModal()" aria-label="Cerrar">×</button>
+    <div class="modal-title">Cambiar contraseña</div>
+    <div class="modal-sub">Actualice la contraseña de su cuenta.</div>
+    <div class="modal-input-wrap">
+      <input class="modal-input" type="password" id="pwdCurrent" placeholder="Contraseña actual" aria-label="Contraseña actual" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitPwdChange()">
+      <button class="modal-eye" type="button" onclick="togglePwdVis('pwdCurrent',this)" title="Mostrar/ocultar" aria-label="Mostrar u ocultar la contraseña">👁</button>
+    </div>
+    <div class="modal-input-wrap">
+      <input class="modal-input" type="password" id="pwdNew" placeholder="Nueva contraseña" aria-label="Nueva contraseña" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitPwdChange()">
+      <button class="modal-eye" type="button" onclick="togglePwdVis('pwdNew',this)" title="Mostrar/ocultar" aria-label="Mostrar u ocultar la contraseña">👁</button>
+    </div>
+    <div class="modal-input-wrap">
+      <input class="modal-input" type="password" id="pwdConfirm" placeholder="Confirmar nueva contraseña" aria-label="Confirmar nueva contraseña" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitPwdChange()">
+      <button class="modal-eye" type="button" onclick="togglePwdVis('pwdConfirm',this)" title="Mostrar/ocultar" aria-label="Mostrar u ocultar la contraseña">👁</button>
+    </div>
+    <div class="modal-err" id="pwdErr" role="alert">Revise los datos ingresados.</div>
+    <div class="al ok" id="pwdOk" style="display:none;margin-bottom:14px"><span class="ai">✅</span><span>Contraseña actualizada correctamente.</span></div>
+    <div class="modal-btns">
+      <button class="btn btn-o" onclick="closePwdModal()">Cancelar</button>
+      <button class="btn btn-p" id="pwdSubmitBtn" onclick="submitPwdChange()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: ENVIAR COTIZACIÓN POR EMAIL ══ -->
+<div id="emailModal" class="modal-bg hidden" onclick="closeEmailModalBg(event)">
+  <div class="modal" style="width:420px">
+    <button class="modal-close" onclick="closeEmailModal()" aria-label="Cerrar">×</button>
+
+    <div id="em-form">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--pf-teal-pale);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">✉️</div>
+        <div>
+          <div class="modal-title" style="margin-bottom:0">Enviar Cotización</div>
+          <div class="modal-sub" style="margin-bottom:0">Se enviará un PDF al correo del titular</div>
+        </div>
+      </div>
+      <div class="ff" style="margin-bottom:14px">
+        <label class="fl" for="emTo">Destinatario <span style="color:var(--pf-orange)">*</span></label>
+        <input class="modal-input" type="email" id="emTo" placeholder="correo@ejemplo.com" onkeydown="if(event.key==='Enter')sendEmail()">
+        <div class="modal-err" id="em-err-to" style="display:none">Ingrese un correo válido.</div>
+      </div>
+      <div class="ff" style="margin-bottom:18px">
+        <label class="fl" for="emMsg">Mensaje adicional (opcional)</label>
+        <textarea id="emMsg" class="modal-input" rows="3" style="height:auto;padding:10px 13px;resize:vertical;line-height:1.5" placeholder="Ej. Estimado cliente, adjunto encontrará su cotización..."></textarea>
+      </div>
+      <div class="al info" style="margin-bottom:18px;font-size:12.5px">
+        <span class="ai" style="font-size:14px">ℹ️</span>
+        <span>El email se envía desde <strong id="em-remitente">jedidiahnovasociedad@gmail.com</strong> con la cotización en PDF adjunta.</span>
+      </div>
+      <div class="al warn hidden" id="em-sin-config" style="margin-bottom:18px;font-size:12.5px">
+        <span class="ai" style="font-size:14px">⚠️</span>
+        <span>El envío de correos aún no está activado en el servidor (falta la clave de aplicación de Gmail). Puede descargar el PDF y enviarlo manualmente.</span>
+      </div>
+      <div class="modal-btns">
+        <button class="btn btn-o" onclick="closeEmailModal()">Cancelar</button>
+        <button class="btn btn-email" id="em-send-btn" onclick="sendEmail()"><span id="em-btn-txt">Enviar PDF</span></button>
+      </div>
+    </div>
+
+    <div id="em-sending" class="hidden" style="text-align:center;padding:20px 0">
+      <div class="em-spinner"></div>
+      <div style="font-size:15px;font-weight:600;color:var(--pf-slate-dk);margin-top:16px">Generando y enviando PDF…</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:6px">Esto puede tomar unos segundos</div>
+    </div>
+
+    <div id="em-ok" class="hidden" style="text-align:center;padding:12px 0">
+      <div style="font-size:52px;margin-bottom:14px">✅</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--pf-slate-dk);margin-bottom:8px">¡Enviado con éxito!</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:22px">La cotización fue enviada a <strong id="em-ok-addr"></strong></div>
+      <button class="btn btn-p" style="width:100%" onclick="closeEmailModal()">Cerrar</button>
+    </div>
+
+    <div id="em-error" class="hidden" style="text-align:center;padding:12px 0">
+      <div style="font-size:52px;margin-bottom:14px">❌</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--err);margin-bottom:8px">Error al enviar</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:6px" id="em-err-detail">No se pudo enviar el correo.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:22px">Verifique su conexión o intente nuevamente.</div>
+      <div class="modal-btns">
+        <button class="btn btn-o" onclick="closeEmailModal()">Cerrar</button>
+        <button class="btn btn-email" onclick="showEmailForm()">Reintentar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="global-footer" role="contentinfo">
+  Previsión Familiar y Asociados, C.A. · RIF: J-402246722 · Comercializa: Asociación Cooperativa Líder de Seguros para Vehículos · Sistemas Diseñados Y Desarrollados Por:&nbsp;
+  <a href="https://www.siscorpdigital.com" target="_blank" rel="noopener" class="global-footer-link">SISCORPDIGITAL</a>
+</div>
+</body>
+</html>

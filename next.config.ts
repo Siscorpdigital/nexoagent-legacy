@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
         { source: "/cotizador", destination: "/cotizador/Cotizador.html" },
         { source: "/cotizador/", destination: "/cotizador/Cotizador.html" },
         { source: "/privacidad", destination: "/privacidad.html" },
+        // Cotizador Líder: página oculta (no está enlazada desde ningún sitio; solo se entra por la URL).
+        { source: "/cotizadorlider", destination: "/cotizadorlider/index.html" },
+        { source: "/cotizadorlider/", destination: "/cotizadorlider/index.html" },
       ],
       afterFiles: [],
       fallback: [],
@@ -39,6 +42,14 @@ const nextConfig: NextConfig = {
       ...["/cotizador", "/cotizador/:path*"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
+      })),
+      // Cotizador Líder: siempre la versión vigente y fuera de los buscadores (Google, Bing…).
+      ...["/cotizadorlider", "/cotizadorlider/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "no-cache, must-revalidate" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
+        ],
       })),
       // Recursos que casi nunca cambian: el navegador los guarda y no vuelve a pedirlos.
       // (Van DESPUÉS de la regla anterior: ante la misma cabecera gana la última.)

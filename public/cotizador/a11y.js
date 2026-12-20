@@ -29,7 +29,7 @@
   function etiquetaVecina(c) {
     var anc = c;
     var pa = c.parentElement;
-    if (pa && /wrap/i.test(pa.className) && pa.querySelectorAll(CAMPOS).length === 1) anc = pa;
+    if (pa && /wrap|(^|\s)sw(\s|$)/i.test(pa.className) && pa.querySelectorAll(CAMPOS).length === 1) anc = pa;
     var prev = anc.previousElementSibling;
     if (prev && prev.tagName === 'LABEL' && !prev.htmlFor && !prev.querySelector(CAMPOS)) return prev;
     var cont = anc.parentElement;
