@@ -334,8 +334,9 @@ tbody td .sw .fsel{padding:0 24px 0 8px}
 
 /* Mobile sidebar */
 @media(max-width:720px){
-  .sidebar{position:fixed;top:64px;left:0;bottom:0;transform:translateX(-100%)}
-  .sidebar.open{transform:translateX(0)}
+  /* Cerrado, el menú sale de la pantalla Y deja de ser alcanzable con el teclado y los lectores de pantalla. */
+  .sidebar{position:fixed;top:64px;left:0;bottom:0;transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+  .sidebar.open{transform:translateX(0);visibility:visible;transition:transform .25s ease,visibility 0s}
   .dash-content{margin-left:0!important}
 }
 
@@ -937,3 +938,17 @@ body{padding-bottom:36px}
 .kc-date{color:var(--muted)}
 .cct{color:var(--pf-teal-txt)}
 #pl-nro{width:150px}
+
+/* ── Contraseñas: aviso de clave asignada, generador y entrega ── */
+.clave-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 24px 0;padding:11px 14px;background:var(--warn-bg);border:1px solid #FCD34D;color:var(--warn);border-radius:12px;font-size:13px;line-height:1.45}
+.clave-banner .ai{font-size:18px;flex-shrink:0}
+.clave-banner .cb-txt{flex:1 1 260px;min-width:0}
+.clave-banner .cb-btn{height:34px;padding:0 14px;font-size:12.5px}
+.clave-banner .cb-x{background:none;border:0;font-size:22px;line-height:1;color:var(--warn);cursor:pointer;padding:2px 8px;border-radius:8px;min-width:34px;min-height:34px}
+.clave-banner .cb-x:hover{background:rgba(146,64,14,.1)}
+.rp-row{display:flex;gap:8px;align-items:stretch}
+.rp-row .fi{flex:1;min-width:0}
+.rp-gen{height:40px;padding:0 14px;font-size:13px;white-space:nowrap;flex-shrink:0}
+.rp-clave{display:flex;gap:8px;align-items:center}
+.rp-clave code{flex:1;min-width:0;background:#F3F8F6;border:1px dashed #9DB5AF;border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;letter-spacing:.04em;word-break:break-all;user-select:all;color:var(--pf-slate-dk)}
+@media (max-width:720px){.clave-banner{margin:12px 12px 0}}

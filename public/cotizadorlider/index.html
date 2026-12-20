@@ -60,7 +60,7 @@
         <button type="submit" id="loginBtn" class="btn btn-p" style="width:100%;margin-top:8px;height:50px;font-size:15px">Ingresar al Cotizador</button>
 
         <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--muted)">
-          ¿Olvidó su contraseña? Contacte al coordinador de su equipo.
+          ¿Olvidó su contraseña? Pida a su coordinador que le asigne una nueva; después podrá cambiarla usted mismo desde «Cambiar contraseña».
         </div>
       </form>
 
@@ -147,6 +147,14 @@
           <span class="sb-icon">⚙️</span><span class="sb-txt">Usuarios</span>
         </a>
       </div>
+      <div class="sb-divider"></div>
+      <div class="sb-section-label">Mi cuenta</div>
+      <a class="sb-item" id="nav-clave" href="#cambiar-contrasena" onclick="closeSidebar();openPwdModal();return false">
+        <span class="sb-icon">🔑</span><span class="sb-txt">Cambiar contraseña</span>
+      </a>
+      <a class="sb-item" id="nav-salir" href="#cerrar-sesion" onclick="closeSidebar();doLogout();return false">
+        <span class="sb-icon">⏻</span><span class="sb-txt">Cerrar sesión</span>
+      </a>
     </nav>
     <div class="sb-footer">
       <div style="font-size:10px;color:rgba(255,255,255,.55);text-align:center">Previsión Familiar © 2026<br>Cotizador Líder · Tarifa <span id="sbVersion">Diciembre 2026</span></div>
@@ -155,6 +163,14 @@
   <div class="sb-overlay hidden" id="sbOverlay" onclick="closeSidebar()"></div>
 
   <div class="dash-content" id="dashContent">
+
+    <!-- Aviso: la contraseña la asignó otra persona (al crear la cuenta o al restablecerla) -->
+    <div id="claveBanner" class="clave-banner hidden" role="region" aria-label="Aviso sobre su contraseña">
+      <span class="ai" aria-hidden="true">🔑</span>
+      <span class="cb-txt"><strong>Su contraseña la asignó otra persona.</strong> Por seguridad, le recomendamos cambiarla ahora por una que solo usted conozca.</span>
+      <button type="button" class="btn btn-p cb-btn" onclick="openPwdModal()">Cambiar contraseña</button>
+      <button type="button" class="cb-x" onclick="cerrarBannerClave()" aria-label="Cerrar este aviso por ahora">×</button>
+    </div>
 
     <!-- ══ VISTA: COTIZAR ══ -->
     <div id="view-cotizar" class="dash-view">
@@ -1005,8 +1021,11 @@
     </div>
     <div class="ff" style="margin-bottom:12px" id="usrPassWrap">
       <label class="fl" for="usrPass">Contraseña inicial <span style="color:var(--pf-orange)">*</span></label>
-      <input id="usrPass" class="fi" type="text" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
-      <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Compártala con la persona; podrá cambiarla con el botón 🔑.</div>
+      <div class="rp-row">
+        <input id="usrPass" class="fi" type="text" placeholder="Mínimo 8 caracteres" autocomplete="new-password" spellcheck="false" maxlength="72">
+        <button type="button" class="btn btn-o rp-gen" onclick="generarClaveEn('usrPass')">Generar</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Compártala con la persona; podrá cambiarla cuando quiera desde «Cambiar contraseña» (menú o botón 🔑).</div>
     </div>
     <div class="ff" style="margin-bottom:12px">
       <label class="fl" for="usrRol">Rol</label>
@@ -1022,6 +1041,36 @@
     <div class="modal-btns">
       <button class="btn btn-o" onclick="closeUserModal()">Cancelar</button>
       <button class="btn btn-p" id="usrGuardar" onclick="saveUser()">Guardar usuario</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: NUEVA CONTRASEÑA PARA OTRA PERSONA (Coordinador / Superadmin) ══ -->
+<div id="resetPwdModal" class="modal-bg hidden" onclick="closeResetPwdBg(event)">
+  <div class="modal" style="width:440px;max-width:96vw" role="dialog" aria-modal="true" aria-labelledby="rpTitulo">
+    <button class="modal-close" onclick="closeResetPwd()" aria-label="Cerrar">×</button>
+    <div class="modal-title" id="rpTitulo">Nueva contraseña</div>
+    <div class="modal-sub" id="rpSub">—</div>
+    <input type="hidden" id="rpId" value="">
+    <div id="rpForm">
+      <div class="ff" style="margin-bottom:12px">
+        <label class="fl" for="rpPass">Nueva contraseña <span style="color:var(--pf-orange)">*</span></label>
+        <div class="rp-row">
+          <input id="rpPass" class="fi" type="text" placeholder="Mínimo 8 caracteres" autocomplete="off" spellcheck="false" maxlength="72" onkeydown="if(event.key==='Enter')submitResetPwd()">
+          <button type="button" class="btn btn-o rp-gen" onclick="generarClaveEn('rpPass')">Generar</button>
+        </div>
+      </div>
+      <div class="al info" style="margin-bottom:12px;font-size:12.5px"><span class="ai" aria-hidden="true">ℹ️</span><span>Entréguesela a la persona. Podrá cambiarla cuando quiera desde «Cambiar contraseña». Si tenía la sesión abierta en otro equipo, se cerrará.</span></div>
+      <div id="rpErr" class="al err hidden" role="alert" style="margin-bottom:12px;font-size:13px"><span class="ai">⚠️</span><span id="rpErrMsg">—</span></div>
+      <div class="modal-btns">
+        <button class="btn btn-o" onclick="closeResetPwd()">Cancelar</button>
+        <button class="btn btn-p" id="rpGuardar" onclick="submitResetPwd()">Guardar nueva contraseña</button>
+      </div>
+    </div>
+    <div id="rpListo" class="hidden">
+      <div class="al ok" role="status" style="margin-bottom:12px"><span class="ai" aria-hidden="true">✅</span><span>Contraseña actualizada. Entréguesela a <strong id="rpListoQuien"></strong>:</span></div>
+      <div class="rp-clave"><code id="rpListoClave"></code><button type="button" class="btn btn-o rp-gen" id="rpCopiar" onclick="copiarClaveReset()">Copiar</button></div>
+      <div class="modal-btns" style="margin-top:14px"><button class="btn btn-p" onclick="closeResetPwd()">Listo</button></div>
     </div>
   </div>
 </div>

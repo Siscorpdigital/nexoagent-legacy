@@ -22,6 +22,13 @@ Fuente única: `lib/lider/parametros.ts` (documento «Planes Platinum, Platinum 
 - Los usuarios no se borran: se desactivan (también se desactiva su perfil).
 - Una cuenta de Líder no puede entrar al cotizador principal, a Base de datos, a Tarjetas, a NexoAgent ni a la API de correo principal.
 
+## Contraseñas
+
+- **Cambiar la propia:** cada persona la cambia desde «Mi cuenta → Cambiar contraseña» (menú lateral) o con el botón 🔑 de arriba. Pide la contraseña actual y la nueva (mínimo 8 caracteres). Al verificar la actual, el navegador usa un cliente auxiliar que se cierra con `signOut({ scope: 'local' })`: el valor por defecto de Supabase («global») cerraría todas las sesiones de la persona y el cambio fallaría. (La misma corrección está en `changeMyPassword` de `public/cotizador/db.js`.)
+- **Aviso:** quien entra con una contraseña asignada por otra persona (cuenta recién creada o contraseña restablecida) ve un aviso que recomienda cambiarla. Se apaga solo cuando la cambia (`lider.usuarios.clave_temporal`); «×» lo oculta durante la sesión del navegador.
+- **Olvidó la contraseña:** un Coordinador o un Superadmin va a Configuración → 🔑 de esa fila, escribe o genera una nueva (acción `users.password`) y se la entrega a la persona. No se puede restablecer la propia ni la de un Superadmin (su cuenta es la del cotizador principal).
+- **Cómo se restablece:** Supabase solo permite cambiar la contraseña de otra persona con la clave de servicio, que este proyecto no usa. Por eso `cambiarClaveDeAcceso` (`lib/lider/acciones.ts`) escribe el hash bcrypt en `auth.users` con la conexión `DATABASE_URL`, lo COMPRUEBA con un inicio de sesión real (si falla, devuelve la contraseña anterior y avisa) y cierra todas las sesiones de esa persona. Si el rol de la conexión no puede escribir en `auth.users`, el servidor lo avisa («Avise al administrador del sistema») y la contraseña se cambia a mano en el editor SQL de Supabase: `update auth.users set encrypted_password = crypt('nueva', gen_salt('bf')) where email = '…';`. La contraseña nueva nunca se guarda en la actividad.
+
 ## Datos
 
 - Esquema propio `lider` en la misma base de datos (`DATABASE_URL`): `usuarios`, `cotizaciones`, `emisiones`, `actividad`. Se crea solo la primera vez que se usa (`lib/lider/db.js`). RLS activado y sin permisos para `anon`/`authenticated`: todo pasa por `/api/lider`, que valida la sesión y el permiso de cada acción.
@@ -48,7 +55,7 @@ Comprobación: `GET /api/lider/correo` debe responder `"configurado": true`.
 
 ## Actividad
 
-Cada acción importante queda en `lider.actividad` (quién, cuándo, qué y desde qué IP): inicios de sesión, cotizaciones (crear, modificar, etapa, notas, por emitir, eliminar, correo, PDF), emisiones y cambios de usuarios. Solo los Superadmin la consultan (`actividad.resumen` y `actividad.listar` en `/api/lider`, pantalla `actividad-lider.html`).
+Cada acción importante queda en `lider.actividad` (quién, cuándo, qué y desde qué IP): inicios de sesión, cotizaciones (crear, modificar, etapa, notas, por emitir, eliminar, correo, PDF), emisiones y cambios de usuarios (incluido «restableció la contraseña de…»). Solo los Superadmin la consultan (`actividad.resumen` y `actividad.listar` en `/api/lider`, pantalla `actividad-lider.html`).
 
 ## Pruebas
 

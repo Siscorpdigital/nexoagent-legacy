@@ -141,7 +141,9 @@
           password: currentPass
         });
         if (vErr) throw new Error('La contraseña actual es incorrecta.');
-        try { await supaAux.auth.signOut(); } catch (_) { /* no-op */ }
+        // «local»: el valor por defecto («global») cerraría TODAS las sesiones de la persona, también la actual,
+        // y el cambio de contraseña de abajo fallaría.
+        try { await supaAux.auth.signOut({ scope: 'local' }); } catch (_) { /* no-op */ }
       }
       const { error } = await supa.auth.updateUser({ password: newPass });
       if (error) throw new Error(error.message);

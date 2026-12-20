@@ -304,6 +304,7 @@ function aplicarBootstrap(d) {
   $('hdrDate').textContent = new Date().toLocaleDateString('es-VE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
   $('sbVersion').textContent = LD.cfg.version;
   $('navConfigWrap').classList.toggle('hidden', !esElevado());
+  actualizarBannerClave();
   document.querySelectorAll('[data-filtro-agente]').forEach((el) => el.classList.toggle('hidden', !esElevado()));
   LD.fAgente = '';
 
@@ -322,10 +323,25 @@ async function cerrarSesionTotal() {
   try { if (LD.me) await api('actividad.registrar', { evento: 'sesion.cerrar' }).catch(() => {}); } catch (e) { /* sin importancia */ }
   LD.me = null;
   await supa.auth.signOut().catch(() => {});
+  try { sessionStorage.removeItem('ld_clave_aviso'); } catch (e) { /* sin importancia */ }
   LD.cots = []; LD.ems = []; LD.users = [];
   hideLoading();
   $('loginEmail').value = '';
   mostrarLogin('');
+}
+
+/* ───────────── Aviso: la contraseña la asignó otra persona ───────────── */
+// Se recomienda cambiarla (no es obligatorio). «×» lo oculta mientras dure esta sesión del navegador.
+function avisoClaveCerrado() {
+  try { return !!LD.me && sessionStorage.getItem('ld_clave_aviso') === LD.me.id; } catch (e) { return false; }
+}
+function actualizarBannerClave() {
+  const b = $('claveBanner'); if (!b) return;
+  b.classList.toggle('hidden', !(LD.me && LD.me.claveTemporal) || avisoClaveCerrado());
+}
+function cerrarBannerClave() {
+  try { if (LD.me) sessionStorage.setItem('ld_clave_aviso', LD.me.id); } catch (e) { /* sin importancia */ }
+  $('claveBanner').classList.add('hidden');
 }
 
 /* ───────────── Cambiar la contraseña propia ───────────── */
@@ -363,13 +379,17 @@ async function submitPwdChange() {
     // La contraseña actual se verifica con un cliente auxiliar para no tocar la sesión vigente.
     const { error: vErr } = await supaAux().auth.signInWithPassword({ email: LD.me.email, password: cur });
     if (vErr) throw new Error('La contraseña actual es incorrecta.');
-    try { await supaAux().auth.signOut(); } catch (e) { /* sin importancia */ }
+    // Solo se cierra la sesión auxiliar («local»). El valor por defecto de Supabase, «global», cerraría TODAS las
+    // sesiones de la persona —también la actual— y el cambio de contraseña de abajo fallaría.
+    try { await supaAux().auth.signOut({ scope: 'local' }); } catch (e) { /* sin importancia */ }
     const { error } = await supa.auth.updateUser({ password: nw });
     if (error) throw new Error(error.message);
     $('pwdOk').style.display = 'flex';
     ['pwdCurrent', 'pwdNew', 'pwdConfirm'].forEach((id) => { $(id).value = ''; });
     btn.textContent = 'Listo';
     registrarActividad('clave.cambiar');
+    if (LD.me) LD.me.claveTemporal = false;
+    actualizarBannerClave();
     setTimeout(closePwdModal, 1400);
   } catch (e) {
     showPwdErr(e.message || 'No se pudo cambiar la contraseña.');

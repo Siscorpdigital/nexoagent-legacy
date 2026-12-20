@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import bcrypt from "bcryptjs";
 import db from "@/lib/lider/db";
 import {
   PARAMETROS,
@@ -598,15 +599,19 @@ async function bootstrap(c: Ctx) {
   const elevado = esElevado(c.u);
   const filtro = elevado ? "" : "WHERE owner_id = $1";
   const params = elevado ? [] : [c.u.id];
-  const [cots, ems, users] = await Promise.all([
+  const [cots, ems, users, propia] = await Promise.all([
     db.sql(`SELECT * FROM lider.cotizaciones ${filtro} ORDER BY fecha DESC LIMIT 1500`, params),
     db.sql(`SELECT * FROM lider.emisiones ${filtro} ORDER BY creado_en DESC LIMIT 1500`, params),
     elevado
       ? db.sql("SELECT * FROM lider.usuarios ORDER BY (rol = 'coordinador') DESC, lower(nombre)")
       : Promise.resolve({ rows: [] as Fila[] }),
+    // Los Superadmin entran con su cuenta del cotizador principal: no tienen fila aquí ni contraseña asignada.
+    c.u.rol === "superadmin"
+      ? Promise.resolve({ rows: [] as Fila[] })
+      : db.sql("SELECT clave_temporal FROM lider.usuarios WHERE id = $1", [c.u.id]),
   ]);
   return {
-    me: yo(c.u),
+    me: { ...yo(c.u), claveTemporal: !!(propia.rows[0] as Fila | undefined)?.clave_temporal },
     parametros: PARAMETROS,
     correo: estadoCorreo(),
     cotizaciones: (cots.rows as Fila[]).map(dto),
@@ -631,6 +636,77 @@ async function actividadRegistrar(c: Ctx) {
   if (!EVENTOS_CLIENTE.has(evento)) throw new HttpError(400, "Evento no válido.");
   const entidad = evento.split(".")[0];
   await registrar(c.u, c.req, evento, entidad, txt(c.body.entidadId, 40), detalleSeguro(c.body.detalle));
+  // Quien cambia su propia contraseña deja de ver el aviso «su contraseña la asignó otra persona».
+  if (evento === "clave.cambiar") {
+    await db.sql("UPDATE lider.usuarios SET clave_temporal = FALSE, actualizado_en = now() WHERE id = $1", [c.u.id]);
+  }
+  return { ok: true };
+}
+
+/**
+ * Cambia la contraseña de acceso de OTRA persona (la reciben los usuarios que olvidaron la suya).
+ * Supabase solo lo permite con la clave de servicio, que este proyecto no usa; por eso el hash se escribe
+ * directamente en auth.users (con la misma conexión a la base de datos que ya usa todo lo demás) y luego
+ * se COMPRUEBA con un inicio de sesión real: si la persona no entra con la contraseña nueva, se devuelve
+ * la anterior y se avisa, así nunca queda una cuenta con una contraseña desconocida. Al final se cierran
+ * todas las sesiones que esa persona tuviera abiertas.
+ */
+async function cambiarClaveDeAcceso(id: string, email: string, password: string): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) throw new HttpError(500, "La autenticación no está configurada.");
+
+  // bcryptjs escribe «$2b$»; GoTrue (Go) escribe «$2a$». Son equivalentes, pero así queda igual que lo que guarda Supabase.
+  const nuevoHash = (await bcrypt.hash(password, 10)).replace(/^\$2b\$/, "$2a$");
+  let anterior = "";
+  try {
+    const sel = await db.sql("SELECT encrypted_password FROM auth.users WHERE id = $1", [id]);
+    if (!sel.rowCount) throw new HttpError(404, "No se encontró la cuenta de acceso de esa persona.");
+    anterior = String((sel.rows[0] as Fila).encrypted_password ?? "");
+    const up = await db.sql("UPDATE auth.users SET encrypted_password = $2, updated_at = now() WHERE id = $1", [id, nuevoHash]);
+    if (!up.rowCount) throw new HttpError(404, "No se encontró la cuenta de acceso de esa persona.");
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    console.error("[lider] no se pudo escribir la contraseña en auth.users", e);
+    throw new HttpError(
+      500,
+      "No se pudo cambiar la contraseña desde aquí (la base de datos no permitió el cambio). Avise al administrador del sistema.",
+    );
+  }
+
+  const sb = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error || !data.session) {
+    await db
+      .sql("UPDATE auth.users SET encrypted_password = $2, updated_at = now() WHERE id = $1", [id, anterior])
+      .catch((e: unknown) => console.error("[lider] no se pudo devolver la contraseña anterior", e));
+    console.error("[lider] la contraseña nueva no inició sesión; se devolvió la anterior:", error?.message);
+    throw new HttpError(
+      502,
+      "No se pudo comprobar la nueva contraseña, así que se dejó la anterior." + (error?.message ? ` (${error.message.slice(0, 120)})` : ""),
+    );
+  }
+  // «global» cierra todas las sesiones de esa persona (también esta, que solo sirvió para comprobar).
+  await sb.auth.signOut({ scope: "global" }).catch(() => {});
+}
+
+async function usersPassword(c: Ctx) {
+  soloElevados(c);
+  const id = txt(c.body.id, 40);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Usuario no válido.");
+  const password = typeof c.body.password === "string" ? c.body.password : "";
+  if (password.length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres.");
+  if (password.length > 72) throw new HttpError(400, "La contraseña es demasiado larga (máximo 72 caracteres).");
+  if (id === c.u.id) {
+    throw new HttpError(400, "Su propia contraseña se cambia con «Cambiar contraseña», que le pide la contraseña actual.");
+  }
+  const r = await db.sql("SELECT id, email, nombre FROM lider.usuarios WHERE id = $1", [id]);
+  const u = r.rows[0] as Fila | undefined;
+  if (!u) throw new HttpError(404, "No se encontró a ese usuario.");
+
+  await cambiarClaveDeAcceso(id, String(u.email), password);
+  await db.sql("UPDATE lider.usuarios SET clave_temporal = TRUE, actualizado_en = now() WHERE id = $1", [id]);
+  await registrar(c.u, c.req, "usuario.clave", "usuario", id, { nombre: String(u.nombre), correo: String(u.email) });
   return { ok: true };
 }
 
@@ -765,6 +841,7 @@ const ACCIONES: Record<string, (c: Ctx) => Promise<unknown>> = {
   "users.list": usersList,
   "users.create": usersCreate,
   "users.update": usersUpdate,
+  "users.password": usersPassword,
   "actividad.listar": actividadListar,
   "actividad.resumen": actividadResumen,
 };

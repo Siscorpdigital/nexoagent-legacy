@@ -24,6 +24,7 @@ function renderUsuarios() {
       '<td data-label="Último acceso" style="font-size:12px;color:var(--muted)">' + esc(fmtFechaHora(u.ultimoAcceso)) + '</td>' +
       '<td class="actions"><div class="tabla-acc">' +
         '<button class="bdel" style="width:28px;height:28px;font-size:13px;border-radius:5px" title="Editar" aria-label="Editar a ' + esc(u.nombre || u.email) + '" onclick="openUserModal(\'' + esc(u.id) + '\')">✏️</button>' +
+        (soyYo ? '' : '<button class="bdel" style="width:28px;height:28px;font-size:13px;border-radius:5px" title="Nueva contraseña" aria-label="Nueva contraseña para ' + esc(u.nombre || u.email) + '" onclick="openResetPwd(\'' + esc(u.id) + '\')">🔑</button>') +
         (soyYo ? '' : '<button class="bdel" style="width:28px;height:28px;font-size:13px;border-radius:5px" title="' + (u.activo ? 'Desactivar' : 'Activar') + '" aria-label="' + (u.activo ? 'Desactivar' : 'Activar') + ' a ' + esc(u.nombre || u.email) + '" onclick="toggleUserActive(\'' + esc(u.id) + '\')">' + (u.activo ? '🔒' : '🔓') + '</button>') +
       '</div></td>';
     tbody.appendChild(tr);
@@ -107,4 +108,84 @@ async function toggleUserActive(id) {
     renderUsuarios();
     toast('Usuario ' + (r.usuario.activo ? 'activado' : 'desactivado'), 'ok');
   } catch (e) { hideLoading(); toast(e.message || 'No se pudo ' + accion + ' al usuario.', 'err'); }
+}
+
+/* ───────────── Contraseñas de otras personas ───────────── */
+
+/** Contraseña aleatoria fácil de dictar: sin letras ni cifras que se confunden (0/O, 1/l/I). */
+function generarClave() {
+  const alfabeto = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const limite = 256 - (256 % alfabeto.length);   // descarta los valores que sesgarían el resultado
+  let clave = '';
+  while (clave.length < 12) {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    for (const b of bytes) { if (b < limite && clave.length < 12) clave += alfabeto[b % alfabeto.length]; }
+  }
+  return clave;
+}
+function generarClaveEn(idCampo) {
+  const c = $(idCampo); if (!c) return;
+  c.value = generarClave();
+  c.type = 'text';
+  c.focus();
+}
+
+function openResetPwd(id) {
+  const u = LD.users.find((x) => x.id === id);
+  if (!u || !esElevado()) return;
+  $('rpId').value = u.id;
+  $('rpSub').textContent = 'Para ' + (u.nombre || u.email) + ' (' + u.email + ')';
+  $('rpPass').value = '';
+  $('rpErr').classList.add('hidden');
+  $('rpForm').classList.remove('hidden');
+  $('rpListo').classList.add('hidden');
+  $('rpListoClave').textContent = '';
+  const b = $('rpGuardar'); b.disabled = false; b.textContent = 'Guardar nueva contraseña';
+  $('resetPwdModal').classList.remove('hidden');
+  setTimeout(() => $('rpPass').focus(), 60);
+}
+function closeResetPwd() {
+  $('resetPwdModal').classList.add('hidden');
+  $('rpPass').value = '';
+  $('rpListoClave').textContent = '';   // la contraseña no se queda escrita en la pantalla
+}
+function closeResetPwdBg(e) { if (e.target === $('resetPwdModal')) closeResetPwd(); }
+function showRpErr(msg) { $('rpErrMsg').textContent = msg; $('rpErr').classList.remove('hidden'); }
+
+async function submitResetPwd() {
+  const id = $('rpId').value;
+  const u = LD.users.find((x) => x.id === id);
+  const clave = $('rpPass').value.trim();
+  if (!u) return showRpErr('No se encontró al usuario.');
+  if (clave.length < 8) return showRpErr('La contraseña debe tener al menos 8 caracteres.');
+  if (clave.length > 72) return showRpErr('La contraseña es demasiado larga (máximo 72 caracteres).');
+  $('rpErr').classList.add('hidden');
+  const btn = $('rpGuardar'); btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    await api('users.password', { id, password: clave });
+    $('rpListoQuien').textContent = u.nombre || u.email;
+    $('rpListoClave').textContent = clave;
+    $('rpForm').classList.add('hidden');
+    $('rpListo').classList.remove('hidden');
+    $('rpPass').value = '';
+    toast('Contraseña actualizada', 'ok');
+  } catch (e) {
+    showRpErr(e.message || 'No se pudo cambiar la contraseña.');
+    btn.disabled = false; btn.textContent = 'Guardar nueva contraseña';
+  }
+}
+async function copiarClaveReset() {
+  const clave = $('rpListoClave').textContent;
+  const b = $('rpCopiar');
+  try {
+    await navigator.clipboard.writeText(clave);
+    b.textContent = 'Copiada ✓';
+  } catch (e) {
+    // Sin permiso para el portapapeles: se deja seleccionada para copiarla a mano.
+    const r = document.createRange(); r.selectNodeContents($('rpListoClave'));
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    b.textContent = 'Cópiela con Ctrl+C';
+  }
+  setTimeout(() => { b.textContent = 'Copiar'; }, 2500);
 }
