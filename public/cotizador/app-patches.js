@@ -884,6 +884,147 @@
   };
 
   // ===================================================================
+  //  PLANILLA DE EMISIÓN — «💾 Guardar Emisión»
+  // ===================================================================
+  // La versión del HTML guardaba en una COPIA de la lista y llamaba a saveEmisiones(), que aquí es un
+  // no-op: la emisión se perdía aunque el aviso dijera «guardada». Ahora se guarda en Supabase, igual
+  // que el formulario simple de emisiones (saveEmision).
+
+  const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** «204», «17,50», «2.000» o «1.234,56» → número; null si no lo es. */
+  function numeroDeTexto(v) {
+    let s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '');
+    if (!/\d/.test(s)) return null;
+    const punto = s.includes('.'), coma = s.includes(',');
+    if (punto && coma) {
+      // El último separador es el decimal.
+      s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    } else if (coma) {
+      s = /^\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');   // «2,000» (miles) o «17,50» (decimales)
+    } else if (punto) {
+      s = /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s;                  // «2.000» (miles) o «17.50» (decimales)
+    }
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /** dd/mm/aaaa (o aaaa-mm-dd) → aaaa-mm-dd si la fecha existe; '' si no. */
+  function fechaIsoValida(v) {
+    const t = String(v == null ? '' : v).trim();
+    let a, m, d, r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+    if (r) { d = +r[1]; m = +r[2]; a = +r[3]; }
+    else {
+      r = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+      if (!r) return '';
+      a = +r[1]; m = +r[2]; d = +r[3];
+    }
+    const f = new Date(a, m - 1, d);
+    if (f.getFullYear() !== a || f.getMonth() !== m - 1 || f.getDate() !== d) return '';
+    return a + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+
+  window.savePlanillaEmision = async function () {
+    const campo = (id) => $(id);
+    const val = (id) => ((campo(id) || {}).value || '').trim();
+    const marcar = (el) => {
+      if (!el) return;
+      el.focus(); el.style.borderColor = 'var(--err)';
+      setTimeout(() => { if (el) el.style.borderColor = ''; }, 2000);
+    };
+    const obligatorios = [
+      { id: 'pl-tom-nombre', lbl: 'Apellidos y Nombres del Tomador' },
+      { id: 'pl-tom-ci',     lbl: 'Cédula de Identidad del Tomador' },
+      { id: 'pl-tom-tel',    lbl: 'Teléfono del Tomador' },
+      { id: 'pl-tom-email',  lbl: 'Correo Electrónico del Tomador' },
+      { id: 'pl-vig-desde',  lbl: 'Fecha de Vigencia Desde' },
+      { id: 'pl-vig-hasta',  lbl: 'Fecha de Vigencia Hasta' },
+      { id: 'pl-prima',      lbl: 'Costo Anual' },
+      { id: 'pl-cobertura',  lbl: 'Cobertura' }
+    ];
+    for (const f of obligatorios) {
+      const el = campo(f.id);
+      if (el && !el.value.trim()) { marcar(el); alert('Campo obligatorio: ' + f.lbl); return; }
+    }
+    // Lo que se guarda en la base de datos debe tener el formato que ella espera.
+    const desde = fechaIsoValida(val('pl-vig-desde'));
+    if (!desde) { marcar(campo('pl-vig-desde')); alert('La fecha de Vigencia Desde no es válida. Use el formato dd/mm/aaaa.'); return; }
+    if (!fechaIsoValida(val('pl-vig-hasta'))) { marcar(campo('pl-vig-hasta')); alert('La fecha de Vigencia Hasta no es válida. Use el formato dd/mm/aaaa.'); return; }
+    const prima = numeroDeTexto(val('pl-prima'));
+    if (prima === null) { marcar(campo('pl-prima')); alert('El Costo Anual no es un número válido.'); return; }
+    const cob = numeroDeTexto(val('pl-cobertura'));
+    if (cob === null) { marcar(campo('pl-cobertura')); alert('La Cobertura no es un número válido.'); return; }
+
+    const em = {
+      id:      val('pl-nro') || ('PF-SOL-' + Date.now().toString(36).toUpperCase().slice(-6)),
+      fecha:   desde,
+      creado:  new Date().toISOString(),
+      plan:    val('pl-plan'),
+      cob:     String(cob),
+      prima:   String(prima),
+      pago:    (document.querySelector('input[name=freq]:checked') || {}).value || 'Anual',
+      titular: { nombres: val('pl-tom-nombre'), apellidos: '', cedula: val('pl-tom-ci'), tel: val('pl-tom-tel'), email: val('pl-tom-email') },
+      notas:   val('pl-salud-obs'),
+      agente:  window.currentUser ? window.currentUser.nombre : ''
+    };
+    // Si se vuelve a guardar la misma solicitud, se actualiza (no se duplica) y conserva su fecha de creación y su dueño.
+    const previa = DB.emisiones.findById(em.id);
+    if (previa) { em.creado = previa.creado || em.creado; em._owner_id = previa._owner_id; }
+
+    showLoading('Guardando emisión…');
+    try {
+      await DB.emisiones.upsert(em);
+      hideLoading();
+      if (typeof window.updateSidebarBadges === 'function') window.updateSidebarBadges();
+      toast('Emisión guardada. N° ' + em.id, 'ok');
+      window.navTo('emisiones');
+    } catch (e) {
+      hideLoading();
+      alert('No se pudo guardar la emisión: ' + ((e && e.message) || 'error desconocido') + '\nSus datos siguen en la planilla; intente de nuevo.');
+    }
+  };
+
+  // Lista de «Emisiones»: los textos los escriben personas (nombre, cédula, N° de contrato…), así que se
+  // escapan; y la emisión se guarda en la base de datos, donde también la ven los administradores.
+  const fechaLista = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) + '/' + String(v).slice(0, 4) : (v || '—');
+  window.renderEmisiones = function () {
+    const ems = window.loadEmisiones();
+    const q = ((($('emSearch') || {}).value) || '').toLowerCase();
+    const tbody = $('emisionesTbody'), vacio = $('emisionesEmpty');
+    if (!tbody) return;
+    const lista = q ? ems.filter((e) => {
+      const t = e.titular || {};
+      return [e.id, e.plan, t.nombres, t.apellidos, t.cedula].join(' ').toLowerCase().includes(q);
+    }) : ems;
+    tbody.innerHTML = '';
+    if (!lista.length) { vacio.classList.remove('hidden'); return; }
+    vacio.classList.add('hidden');
+    lista.forEach((e) => {
+      const t = e.titular || {};
+      const nom = [t.nombres, t.apellidos].filter(Boolean).join(' ');
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td data-label="N° Contrato" style="font-size:12.5px;font-weight:700;color:var(--pf-slate-dk)">' + escHtml(e.id) + '</td>' +
+        '<td data-label="Fecha" style="font-size:12.5px">' + escHtml(fechaLista(e.fecha)) + '</td>' +
+        '<td data-label="Titular" style="font-size:13px"><strong>' + escHtml(nom) + '</strong><div style="font-size:11px;color:var(--muted)">' + escHtml(t.cedula || '—') + '</div></td>' +
+        '<td data-label="Plan / Cobertura" style="font-size:12.5px">' + escHtml(e.plan) + '<div style="font-size:11px;color:var(--muted)">Cob. $' + escHtml(e.cob ? Number(e.cob).toLocaleString('es-VE') : '—') + '</div></td>' +
+        '<td data-label="Prima" style="font-family:Anton,sans-serif;font-size:17px;color:var(--pf-slate-dk)">$' + escHtml(e.prima ? Number(e.prima).toLocaleString('es-VE') : '—') + '</td>' +
+        '<td data-label="Forma Pago" style="font-size:12.5px">' + escHtml(e.pago || '—') + '</td>' +
+        '<td class="actions"></td>';
+      const b = document.createElement('button');
+      b.className = 'bdel';
+      b.style.cssText = 'width:24px;height:24px;font-size:13px;border-radius:4px';
+      b.title = 'Eliminar';
+      b.setAttribute('aria-label', 'Eliminar la emisión ' + e.id);
+      b.textContent = '🗑️';
+      b.onclick = () => window.deleteEmision(e.id);   // sin armar código dentro de un atributo: el N° lo escribe una persona
+      tr.lastChild.appendChild(b);
+      tbody.appendChild(tr);
+    });
+  };
+
+  // ===================================================================
   //  BOTÓN DE MIGRACIÓN (Importar localStorage → Supabase)
   // ===================================================================
 
