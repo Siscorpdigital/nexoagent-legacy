@@ -34,7 +34,7 @@
     <div class="login-card">
       <div class="login-logo-wrap">
         <img src="/cotizadorlider/logo-pf.webp" alt="Previsión Familiar" style="height:62px;width:auto;margin:0 auto;display:block">
-        <div class="login-tagline">Cotizador Líder · Planes Platinum</div>
+        <div class="login-tagline">Cotizador Líder · Planes Platinum Líder</div>
       </div>
 
       <form class="login-form-wrap" onsubmit="doLogin();return false" novalidate>
@@ -189,7 +189,7 @@
       </div>
 
       <main>
-      <h1 class="sr-only">Cotizador Líder de planes Platinum de Previsión Familiar</h1>
+      <h1 class="sr-only">Cotizador Líder de los planes Platinum Líder, Platinum Premium Líder y Platinum Especial Líder de Previsión Familiar</h1>
 
       <!-- PASO 1 -->
       <div id="step1" class="card">
@@ -260,7 +260,7 @@
           <div class="divl"></div>
 
           <div class="sec">Forma de Pago</div>
-          <div class="pay-cards pay2" id="payCards" role="radiogroup" aria-label="Forma de pago"></div>
+          <div class="pay-cards pay3" id="payCards" role="radiogroup" aria-label="Forma de pago"></div>
 
           <div class="sel-resumen" id="s1resumen"></div>
 
@@ -381,7 +381,7 @@
             <div style="padding:0 16px 14px">
               <div class="al info">
                 <span class="ai">ℹ️</span>
-                <span>Estos beneficios están integrados automáticamente en Platinum, Platinum Premium y Platinum Especial, y aplican exclusivamente al <strong>Titular</strong>.</span>
+                <span>Estos beneficios están integrados automáticamente en Platinum Líder, Platinum Premium Líder y Platinum Especial Líder, y aplican exclusivamente al <strong>Titular</strong>.</span>
               </div>
             </div>
           </div>
@@ -450,7 +450,7 @@
           <div class="pl-header-logo"><img src="/cotizadorlider/logo-pf.webp" alt="Previsión Familiar"></div>
           <div class="pl-header-title">
             <div class="pl-main-title">SOLICITUD DE PLAN CONTRATADO</div>
-            <div class="pl-sub-title">PLANES PLATINUM · ACCIDENTES PERSONALES Y SERVICIO FUNERARIO</div>
+            <div class="pl-sub-title">PLANES PLATINUM LÍDER · ACCIDENTES PERSONALES Y SERVICIO FUNERARIO</div>
           </div>
           <div class="pl-header-meta">
             <div class="pl-meta-row"><label class="pl-meta-lbl" for="pl-nro">N° Solicitud:</label><input class="pl-input pl-input-sm" id="pl-nro" type="text" placeholder="LD-SOL-000000"></div>
@@ -491,8 +491,9 @@
             <div class="pl-field pl-span2">
               <span class="pl-field-lbl" id="lbl-freq">Frecuencia de Pago</span>
               <div class="pl-check-row" role="radiogroup" aria-labelledby="lbl-freq">
-                <label class="pl-chk"><input type="radio" name="freq" value="anual" onchange="plCostos()"> Anual</label>
-                <label class="pl-chk"><input type="radio" name="freq" value="mensual" checked onchange="plCostos()"> Mensual</label>
+                <label class="pl-chk"><input type="radio" name="freq" value="anual" checked onchange="plCostos()"> Anual</label>
+                <label class="pl-chk"><input type="radio" name="freq" value="semestral" onchange="plCostos()"> Semestral</label>
+                <label class="pl-chk"><input type="radio" name="freq" value="mensual" onchange="plCostos()"> Mensual</label>
               </div>
             </div>
             <div class="pl-field">
@@ -500,7 +501,7 @@
               <input class="pl-input pl-fijo" id="pl-prima" type="text" readonly>
             </div>
             <div class="pl-field">
-              <label class="pl-field-lbl" for="pl-cuota" id="lbl-cuota">Cuota Mensual (USD)</label>
+              <label class="pl-field-lbl" for="pl-cuota" id="lbl-cuota">Pago Único Anual (USD)</label>
               <input class="pl-input pl-fijo" id="pl-cuota" type="text" readonly>
             </div>
             <div class="pl-field pl-span2">
@@ -803,7 +804,7 @@
         </div>
 
         <div class="pl-footer">
-          <span>Previsión Familiar · Planes Platinum © 2026 · Comercializa: Asociación Cooperativa Líder de Seguros para Vehículos</span>
+          <span>Previsión Familiar · Planes Platinum Líder © 2026 · Comercializa: Asociación Cooperativa Líder de Seguros para Vehículos</span>
           <span id="pl-footer-nro"></span>
         </div>
 

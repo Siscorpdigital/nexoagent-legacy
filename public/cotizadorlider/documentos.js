@@ -166,7 +166,7 @@ function docCotizacion(c, imprimir) {
   const salud = plan.beneficiosSalud.length
     ? plan.beneficiosSalud.map((b) =>
       `<div class="benefit-row"><span class="benefit-label"><strong>${esc(b.titulo)}</strong><small>${esc(b.detalle)}</small></span><span class="benefit-val">${esc(b.valor)}</span></div>`).join('')
-    : '<div class="benefit-row"><span class="benefit-label">Este plan no incluye beneficios de salud adicionales. Compare con Platinum Premium y Platinum Especial.</span></div>';
+    : '<div class="benefit-row"><span class="benefit-label">Este plan no incluye beneficios de salud adicionales. Compare con ${esc(cfg.planes.premium.nombre)} y ${esc(cfg.planes.especial.nombre)}.</span></div>';
 
   const carencias = cfg.carencias.map((w) =>
     `<div class="wait-row"><span>${w.inmediata ? '✅' : '⏳'}</span><span><strong>${esc(w.plazo)}</strong> — ${esc(w.concepto)}. ${esc(w.detalle)}</span></div>`).join('');
@@ -184,7 +184,7 @@ function docCotizacion(c, imprimir) {
 <link rel="icon" type="image/png" href="${FAVICON_URL}">
 <style>${DOC_CSS}</style></head><body>
 <div class="no-print"><button class="btn-print" onclick="window.print()">🖨 Imprimir / Guardar como PDF</button></div>
-${cabeceraDoc('Cotización de Plan Contratado · Planes Platinum', 'Tarifa vigente: ' + esc(cfg.version),
+${cabeceraDoc('Cotización de Plan Contratado · Planes Platinum Líder', 'Tarifa vigente: ' + esc(cfg.version),
     `<strong>${esc(c.qnum)}</strong>${esc(c.fecha)}<br>Válida ${cfg.validezDiasHabiles} días hábiles`)}
 
 <div class="section">
@@ -279,7 +279,7 @@ function docPlanilla(d, imprimir) {
 <link rel="icon" type="image/png" href="${FAVICON_URL}">
 <style>${DOC_CSS}</style></head><body>
 <div class="no-print"><button class="btn-print" onclick="window.print()">🖨 Imprimir / Guardar como PDF</button></div>
-${cabeceraDoc('Solicitud de Plan Contratado · Planes Platinum', 'Accidentes personales y servicio funerario · Tarifa vigente: ' + esc(cfg.version),
+${cabeceraDoc('Solicitud de Plan Contratado · Planes Platinum Líder', 'Accidentes personales y servicio funerario · Tarifa vigente: ' + esc(cfg.version),
     `<strong>${esc(d.nro)}</strong>${esc(d.fecha)}<br>${esc(d.tipoSol)}`)}
 
 <h2>1. Datos del Plan Contratado</h2>
@@ -386,7 +386,7 @@ ${cabeceraDoc('Solicitud de Plan Contratado · Planes Platinum', 'Accidentes per
   <div class="frow" style="grid-column:span 2"><span class="flbl">Condiciones especiales</span><span class="fval">${esc(d.decision.cond)}</span></div>
 </div>
 
-${pieDoc(esc(cfg.proveedor.nombre) + ' · RIF: ' + esc(cfg.proveedor.rif) + ' · Planes Platinum © 2026', 'N° Solicitud: ' + esc(d.nro))}
+${pieDoc(esc(cfg.proveedor.nombre) + ' · RIF: ' + esc(cfg.proveedor.rif) + ' · Planes Platinum Líder © 2026', 'N° Solicitud: ' + esc(d.nro))}
 ${imprimir ? IMPRIMIR : ''}
 </body></html>`;
 }
@@ -403,7 +403,7 @@ function marcoCorreo(subtitulo, cuerpo) {
   </div>
   <div style="padding:22px 28px;background:white">${cuerpo}</div>
   <div style="background:#2D5750;padding:12px 28px;text-align:center">
-    <p style="color:rgba(255,255,255,.7);font-size:11px;margin:0">Previsión Familiar · Planes Platinum © 2026 · Comercializa: ${esc(LD.cfg.comercializador)}</p>
+    <p style="color:rgba(255,255,255,.7);font-size:11px;margin:0">Previsión Familiar · Planes Platinum Líder © 2026 · Comercializa: ${esc(LD.cfg.comercializador)}</p>
   </div>
 </div>`;
 }

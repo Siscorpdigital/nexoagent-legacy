@@ -10,6 +10,9 @@ Réplica del cotizador con otra tarifa, para el equipo de la Asociación Coopera
 
 Fuente única: `lib/lider/parametros.ts` (documento «Planes Platinum, Platinum Premium y Platinum Especial», páginas 6 a 16, vigencia Diciembre 2026). El servidor calcula siempre los precios; el navegador solo los muestra. Para actualizar la tarifa se edita ese archivo.
 
+- **Nombres de los planes:** Platinum Líder, Platinum Premium Líder y Platinum Especial Líder (con la modalidad: «Platinum Premium Líder Grupo Familiar»). El nombre sale siempre de la tarifa vigente: un cambio de nombre alcanza también a las cotizaciones y emisiones ya guardadas.
+- **Formas de pago:** Anual (pago único), Semestral (2 cuotas) y Mensual (12 cuotas), en ese orden y con Anual marcada por defecto. El documento trae el costo anual y la cuota mensual; la cuota semestral es la mitad del costo anual (= 6 cuotas mensuales). Para agregar otra forma de pago basta sumarla a `pagos` en `parametros.ts` (con su número de cuotas) y calcular su cuota en `precio()`; las pantallas, el PDF, los correos, el tablero y el servidor la toman de ahí.
+
 ## Quién entra
 
 | Cuenta | Rol en Líder | Qué ve |

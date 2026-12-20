@@ -13,13 +13,20 @@
 
 export type PlanKey = "platinum" | "premium" | "especial";
 export type Modalidad = "individual" | "grupo";
-export type Pago = "anual" | "mensual";
+export type Pago = "anual" | "semestral" | "mensual";
 
 export interface Precio {
-  /** Costo comercial anual (USD). */
+  /** Costo comercial anual (USD). Es el pago único de la forma «Anual». */
   anual: number;
-  /** Cuota mensual (USD). */
+  /** Cuota semestral (USD): la mitad del costo anual (2 cuotas al año = 6 cuotas mensuales). */
+  semestral: number;
+  /** Cuota mensual (USD): 12 cuotas al año. */
   mensual: number;
+}
+
+/** Arma el precio de una combinación a partir del costo anual y la cuota mensual del documento. */
+function precio(anual: number, mensual: number): Precio {
+  return { anual, semestral: anual / 2, mensual };
 }
 
 export interface ModalidadCfg {
@@ -70,8 +77,14 @@ export const PARAMETROS = {
   /** Arancel de comisiones (página 17 y 6 del documento). */
   comision: { emisiones: 0.25, renovaciones: 0.25 },
 
+  /**
+   * Formas de pago, en el orden en que se muestran. «cuotas» es el número de pagos al año:
+   * el valor anual de una cotización es siempre la cuota por el número de cuotas.
+   * El documento trae el costo anual y la cuota mensual; la cuota semestral es la mitad del costo anual.
+   */
   pagos: {
     anual: { label: "Anual", sub: "Pago único anual", cuotas: 1 },
+    semestral: { label: "Semestral", sub: "Pago semestral (2 cuotas)", cuotas: 2 },
     mensual: { label: "Mensual", sub: "Pago mensual (12 cuotas)", cuotas: 12 },
   } as Record<Pago, { label: string; sub: string; cuotas: number }>,
 
@@ -119,23 +132,23 @@ export const PARAMETROS = {
   planes: {
     platinum: {
       key: "platinum",
-      nombre: "Platinum",
+      nombre: "Platinum Líder",
       descripcion: "Asistencia funeraria integral y accidentes personales para el titular.",
       beneficiosSalud: [],
       modalidades: {
         individual: {
           nombre: MOD_INDIVIDUAL,
           coberturas: [2000],
-          precios: { 2000: { anual: 72, mensual: 6 } },
+          precios: { 2000: precio(72, 6) },
           maxPersonas: 1,
         },
         grupo: {
           nombre: MOD_GRUPO,
           coberturas: [1000, 2000, 3000],
           precios: {
-            1000: { anual: 132, mensual: 11 },
-            2000: { anual: 180, mensual: 15 },
-            3000: { anual: 216, mensual: 18 },
+            1000: precio(132, 11),
+            2000: precio(180, 15),
+            3000: precio(216, 18),
           },
           maxPersonas: MAX_PERSONAS,
         },
@@ -143,8 +156,8 @@ export const PARAMETROS = {
     },
     premium: {
       key: "premium",
-      nombre: "Platinum Premium",
-      descripcion: "Todo lo de Platinum, más telemedicina 24/7 y 2 servicios de Asistencia Médica Domiciliaria.",
+      nombre: "Platinum Premium Líder",
+      descripcion: "Todo lo de Platinum Líder, más telemedicina 24/7 y 2 servicios de Asistencia Médica Domiciliaria.",
       beneficiosSalud: [
         {
           titulo: "Orientación Médica Telefónica 24/7",
@@ -161,16 +174,16 @@ export const PARAMETROS = {
         individual: {
           nombre: MOD_INDIVIDUAL,
           coberturas: [2000],
-          precios: { 2000: { anual: 96, mensual: 8 } },
+          precios: { 2000: precio(96, 8) },
           maxPersonas: 1,
         },
         grupo: {
           nombre: MOD_GRUPO,
           coberturas: [1000, 2000, 3000],
           precios: {
-            1000: { anual: 156, mensual: 13 },
-            2000: { anual: 204, mensual: 17 },
-            3000: { anual: 240, mensual: 20 },
+            1000: precio(156, 13),
+            2000: precio(204, 17),
+            3000: precio(240, 20),
           },
           maxPersonas: MAX_PERSONAS,
         },
@@ -178,9 +191,9 @@ export const PARAMETROS = {
     },
     especial: {
       key: "especial",
-      nombre: "Platinum Especial",
+      nombre: "Platinum Especial Líder",
       descripcion:
-        "Todo lo de Platinum Premium, con telemedicina ilimitada, 8 AMD, 4 traslados programados y 4 de emergencia.",
+        "Todo lo de Platinum Premium Líder, con telemedicina ilimitada, 8 AMD, 4 traslados programados y 4 de emergencia.",
       beneficiosSalud: [
         {
           titulo: "Orientación Médica Telefónica 24/7",
@@ -207,7 +220,7 @@ export const PARAMETROS = {
         individual: {
           nombre: MOD_INDIVIDUAL,
           coberturas: [2000],
-          precios: { 2000: { anual: 168, mensual: 14 } },
+          precios: { 2000: precio(168, 14) },
           maxPersonas: 1,
         },
         grupo: {
@@ -216,9 +229,9 @@ export const PARAMETROS = {
           // El documento rotula estas filas «Hasta 85 / 86 / 87 años»; se toma 85 en las tres
           // (límite de edad de titular, cónyuge, padres y suegros según la página 11).
           precios: {
-            1000: { anual: 264, mensual: 22 },
-            2000: { anual: 312, mensual: 26 },
-            3000: { anual: 360, mensual: 30 },
+            1000: precio(264, 22),
+            2000: precio(312, 26),
+            3000: precio(360, 30),
           },
           maxPersonas: MAX_PERSONAS,
         },
@@ -229,7 +242,7 @@ export const PARAMETROS = {
 
 export const PLAN_KEYS = Object.keys(PARAMETROS.planes) as PlanKey[];
 export const MODALIDADES: Modalidad[] = ["individual", "grupo"];
-export const PAGOS: Pago[] = ["anual", "mensual"];
+export const PAGOS: Pago[] = ["anual", "semestral", "mensual"];
 
 export function esPlanKey(v: unknown): v is PlanKey {
   return typeof v === "string" && (PLAN_KEYS as string[]).includes(v);
@@ -238,19 +251,19 @@ export function esModalidad(v: unknown): v is Modalidad {
   return v === "individual" || v === "grupo";
 }
 export function esPago(v: unknown): v is Pago {
-  return v === "anual" || v === "mensual";
+  return v === "anual" || v === "semestral" || v === "mensual";
 }
 
 export function modalidadCfg(plan: PlanKey, mod: Modalidad): ModalidadCfg {
   return PARAMETROS.planes[plan].modalidades[mod];
 }
 
-/** Nombre para mostrar de una combinación, por ejemplo «Platinum Premium Grupo Familiar». */
+/** Nombre para mostrar de una combinación, por ejemplo «Platinum Premium Líder Grupo Familiar». */
 export function nombrePlan(plan: PlanKey, mod: Modalidad): string {
   return `${PARAMETROS.planes[plan].nombre} ${modalidadCfg(plan, mod).nombre}`;
 }
 
-/** Precio (anual y mensual) de una combinación, o null si el monto de cobertura no existe. */
+/** Precio (anual, semestral y mensual) de una combinación, o null si el monto de cobertura no existe. */
 export function precioDe(plan: PlanKey, mod: Modalidad, cobertura: number): Precio | null {
   return modalidadCfg(plan, mod).precios[cobertura] ?? null;
 }

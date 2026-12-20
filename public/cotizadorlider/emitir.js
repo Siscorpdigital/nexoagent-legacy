@@ -20,7 +20,7 @@ function plSeleccion() {
   const cfg = LD.cfg.planes[planKey];
   return cfg && cfg.modalidades[mod] ? { planKey, mod, plan: cfg, modCfg: cfg.modalidades[mod] } : null;
 }
-function plFreq() { const r = document.querySelector('input[name=freq]:checked'); return r ? r.value : 'mensual'; }
+function plFreq() { const r = document.querySelector('input[name=freq]:checked'); return r ? r.value : 'anual'; }
 
 function plPlanChange() {
   const s = plSeleccion();
@@ -44,7 +44,8 @@ function plCostos() {
   }
   $('pl-prima').value = anual;
   $('pl-cuota').value = cuota;
-  $('lbl-cuota').textContent = plFreq() === 'anual' ? 'Pago Único Anual (USD)' : 'Cuota Mensual (USD)';
+  const fq = plFreq();
+  $('lbl-cuota').textContent = fq === 'anual' ? 'Pago Único Anual (USD)' : 'Cuota ' + LD.cfg.pagos[fq].label + ' (USD)';
   plBeneficios();
 }
 
@@ -257,7 +258,7 @@ function aplicarPlanilla(d) {
   set('pl-nro', d.nro); set('pl-fecha', d.fecha); radio('tipoSol', d.tipoSol || 'Emisión');
   if (d.planKey && d.mod) { $('pl-plan').value = d.planKey + '|' + d.mod; plPlanChange(); }
   if (d.cobertura) $('pl-cobertura').value = d.cobertura;
-  radio('freq', d.freq || 'mensual'); plCostos();
+  radio('freq', d.freq || 'anual'); plCostos();
   set('pl-vig-desde', d.vigDesde); set('pl-vig-hasta', d.vigHasta); set('pl-ncontrato', d.nContrato); set('pl-agente', d.agente);
   const T = d.tomador || {};
   set('pl-tom-nombre', T.nombre); set('pl-tom-ci', T.ci); set('pl-tom-ecivil', T.ecivil); set('pl-tom-nac', T.nac); set('pl-tom-fnac', T.fnac); set('pl-tom-edad', T.edad);

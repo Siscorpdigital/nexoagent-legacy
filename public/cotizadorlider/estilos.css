@@ -952,3 +952,7 @@ body{padding-bottom:36px}
 .rp-clave{display:flex;gap:8px;align-items:center}
 .rp-clave code{flex:1;min-width:0;background:#F3F8F6;border:1px dashed #9DB5AF;border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;letter-spacing:.04em;word-break:break-all;user-select:all;color:var(--pf-slate-dk)}
 @media (max-width:720px){.clave-banner{margin:12px 12px 0}}
+
+/* ── Tres formas de pago (Anual, Semestral y Mensual) ── */
+.pay-cards.pay3{grid-template-columns:repeat(3,minmax(120px,1fr));max-width:620px}
+@media(max-width:560px){.pay-cards.pay3{grid-template-columns:1fr;max-width:none}}

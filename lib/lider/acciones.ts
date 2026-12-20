@@ -74,6 +74,11 @@ function idCotizacionNuevo(): string {
 
 /* ───────────────────────── Convertidores a JSON del navegador ───────────────────────── */
 
+/** Nombre del plan según la tarifa vigente: un cambio de nombre alcanza también a lo que ya estaba guardado. */
+function nombreVigente(r: Fila): string {
+  return esPlanKey(r.plan_key) && esModalidad(r.modalidad) ? nombrePlan(r.plan_key, r.modalidad) : (r.plan as string);
+}
+
 function dto(r: Fila) {
   return {
     id: r.id as string,
@@ -81,7 +86,7 @@ function dto(r: Fila) {
     agente: r.agente as string,
     planKey: r.plan_key as string,
     modalidad: r.modalidad as string,
-    plan: r.plan as string,
+    plan: nombreVigente(r),
     cobertura: Number(r.cobertura),
     pago: r.pago as string,
     formaPago: r.forma_pago as string,
@@ -107,7 +112,7 @@ function dtoEmision(r: Fila, conDetalle: boolean) {
     creado: r.creado_en,
     planKey: r.plan_key as string,
     modalidad: r.modalidad as string,
-    plan: r.plan as string,
+    plan: nombreVigente(r),
     cobertura: Number(r.cobertura),
     pago: r.pago as string,
     formaPago: r.forma_pago as string,

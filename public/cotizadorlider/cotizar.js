@@ -6,7 +6,7 @@
 
 function nuevoEstado() {
   return {
-    plan: 'platinum', mod: 'individual', cov: 2000, pago: 'mensual', agent: '',
+    plan: 'platinum', mod: 'individual', cov: 2000, pago: 'anual', agent: '',
     titular: { nombres: '', apellidos: '', cedula: '', telefono: '', email: '' },
     ppl: [],
   };
@@ -428,7 +428,7 @@ async function renderResult() {
 
   $('s3salud').innerHTML = pl.beneficiosSalud.length
     ? pl.beneficiosSalud.map((b) => '<div class="salud-row"><div><b>' + esc(b.titulo) + '</b><span class="d">' + esc(b.detalle) + '</span></div><div class="salud-val">' + esc(b.valor) + '</div></div>').join('')
-    : '<div class="sin-salud">El plan <strong>' + esc(pl.nombre) + '</strong> no incluye beneficios de salud adicionales. <strong>Platinum Premium</strong> agrega telemedicina 24/7 y 2 AMD; <strong>Platinum Especial</strong> agrega telemedicina ilimitada, 8 AMD y traslados.</div>';
+    : '<div class="sin-salud">El plan <strong>' + esc(pl.nombre) + '</strong> no incluye beneficios de salud adicionales. <strong>' + esc(LD.cfg.planes.premium.nombre) + '</strong> agrega telemedicina 24/7 y 2 AMD; <strong>' + esc(LD.cfg.planes.especial.nombre) + '</strong> agrega telemedicina ilimitada, 8 AMD y traslados.</div>';
 
   $('s3carencias').innerHTML = cfg.carencias.map((w) =>
     '<div class="wr"><span class="wi">' + (w.inmediata ? '✅' : '⏳') + '</span><span><strong>' + esc(w.plazo) + '</strong> — ' + esc(w.concepto) + '. ' + esc(w.detalle) + '</span></div>').join('');
