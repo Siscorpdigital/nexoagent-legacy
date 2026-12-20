@@ -57,6 +57,10 @@ Comprobación: `GET /api/lider/correo` debe responder `"configurado": true`.
 
 Cada acción importante queda en `lider.actividad` (quién, cuándo, qué y desde qué IP): inicios de sesión, cotizaciones (crear, modificar, etapa, notas, por emitir, eliminar, correo, PDF), emisiones y cambios de usuarios (incluido «restableció la contraseña de…»). Solo los Superadmin la consultan (`actividad.resumen` y `actividad.listar` en `/api/lider`, pantalla `actividad-lider.html`).
 
+## Estado del sistema
+
+En `/cotizador/actividad-lider.html` (solo Superadmin) hay un panel plegable «Estado del sistema» que revisa, sin cambiar nada, si el entorno real permite todo lo que usa el Cotizador Líder (acción `sistema.diagnostico`): conexión a la base de datos, permiso para restablecer contraseñas de otras personas (escritura en `auth.users`), registro y confirmación de correo de Supabase, protección de perfiles, correo y usuarios. Cada comprobación va por separado: si una falla por falta de permisos, las demás se informan igual. No devuelve claves ni direcciones de conexión.
+
 ## Pruebas
 
 Contra un servidor de desarrollo con PostgreSQL, un Supabase simulado y un SMTP simulado: API (permisos, precios, validaciones, usuarios, actividad, correo), navegador (cotizar, emitir, gestión, configuración, móvil, accesibilidad con axe-core) y pantalla de actividad.

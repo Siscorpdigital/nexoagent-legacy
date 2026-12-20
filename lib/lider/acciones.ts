@@ -825,6 +825,63 @@ async function actividadResumen(c: Ctx) {
   };
 }
 
+/* ───────────────────────── Estado del sistema (solo Superadmin) ───────────────────────── */
+
+/**
+ * Revisa, sin cambiar nada, si el entorno real permite todo lo que usa el Cotizador Líder: restablecer contraseñas,
+ * crear usuarios, la protección de perfiles y el correo. Cada comprobación va por separado: si una falla (por ejemplo,
+ * por falta de permisos), el resto se informa igual y esa queda como «null» (no se pudo comprobar).
+ */
+async function sistemaDiagnostico(c: Ctx) {
+  soloSuperadmin(c);
+  async function una<T>(texto: string, forma: (f: Fila) => T): Promise<T | null> {
+    try {
+      return forma(((await db.sql(texto)).rows[0] || {}) as Fila);
+    } catch (e) {
+      console.warn("[lider] diagnóstico: no se pudo comprobar:", e instanceof Error ? e.message : e);
+      return null;
+    }
+  }
+  const conexion = await una("SELECT current_user AS usuario", (f) => ({ usuario: String(f.usuario || "") }));
+  // Cambiar la contraseña de otra persona = escribir en la columna encrypted_password de auth.users.
+  const auth = await una(
+    `SELECT to_regclass('auth.users') IS NOT NULL AS tabla,
+            COALESCE(has_column_privilege(current_user, to_regclass('auth.users'), 'encrypted_password', 'UPDATE'), false) AS escribir`,
+    (f) => ({ tabla: !!f.tabla, escribir: !!f.escribir }),
+  );
+  const perfiles = await una(
+    `SELECT to_regclass('public.profiles') IS NOT NULL AS tabla,
+            EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'portal') AS columna_portal,
+            COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.profiles')), false) AS rls,
+            EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'pf_lider_solo_su_perfil') AS politica,
+            EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass('public.profiles') AND tgname = 'pf_proteger_portal') AS disparador`,
+    (f) => ({ tabla: !!f.tabla, columnaPortal: !!f.columna_portal, rls: !!f.rls, politica: !!f.politica, disparador: !!f.disparador }),
+  );
+  const lider = await una(
+    `SELECT count(*)::int AS total, (count(*) FILTER (WHERE rol = 'coordinador'))::int AS coordinadores, (count(*) FILTER (WHERE activo))::int AS activos
+       FROM lider.usuarios`,
+    (f) => ({ total: Number(f.total) || 0, coordinadores: Number(f.coordinadores) || 0, activos: Number(f.activos) || 0 }),
+  );
+
+  // Ajustes públicos de Supabase Auth (se consultan con la clave pública, como lo haría cualquier navegador).
+  let supabase: { consultado: boolean; registroAbierto?: boolean; entradaInmediata?: boolean } = { consultado: false };
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (url && anon) {
+      const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anon }, signal: AbortSignal.timeout(6000), cache: "no-store" });
+      if (r.ok) {
+        const j = (await r.json()) as Record<string, unknown>;
+        supabase = { consultado: true, registroAbierto: j.disable_signup !== true, entradaInmediata: j.mailer_autoconfirm === true };
+      }
+    }
+  } catch (e) {
+    console.warn("[lider] diagnóstico: no se pudo consultar a Supabase:", e instanceof Error ? e.message : e);
+  }
+
+  return { conexion, auth, perfiles, lider, supabase, correo: estadoCorreo() };
+}
+
 /* ───────────────────────── Despacho ───────────────────────── */
 
 const ACCIONES: Record<string, (c: Ctx) => Promise<unknown>> = {
@@ -844,6 +901,7 @@ const ACCIONES: Record<string, (c: Ctx) => Promise<unknown>> = {
   "users.password": usersPassword,
   "actividad.listar": actividadListar,
   "actividad.resumen": actividadResumen,
+  "sistema.diagnostico": sistemaDiagnostico,
 };
 
 export async function ejecutar(body: Body, u: UsuarioLider, req: Request): Promise<unknown> {

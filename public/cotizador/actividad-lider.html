@@ -81,6 +81,26 @@ button:disabled{opacity:.6;cursor:wait}
 .vacio{padding:22px 8px;text-align:center;color:var(--muted)}
 .aviso{margin-top:14px;background:var(--bad-bg);color:var(--bad);border:1px solid #F0C4C4;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:600}
 
+/* Estado del sistema */
+.card.sis{padding:0}
+.sis > summary{list-style:none;cursor:pointer;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border-radius:18px}
+.sis > summary::-webkit-details-marker{display:none}
+.sis > summary::before{content:"▸";color:var(--pf-teal);font-size:15px;transition:transform .15s}
+.sis[open] > summary::before{transform:rotate(90deg)}
+.sis-t{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--pf-teal);line-height:1.15}
+.sis-ayuda{flex:1 1 280px;color:var(--muted);font-size:12.5px}
+.sis-lista{list-style:none;margin:0;padding:0 20px}
+.sis-lista li{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.sis-lista .ic{font-size:18px;line-height:1.35;flex-shrink:0}
+.sis-lista strong{font-size:14px}
+.sis-lista .det{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.est{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.est-ok-t{background:var(--ok-bg);color:var(--ok)}
+.est-aviso-t{background:var(--warn-bg);color:var(--warn)}
+.est-mal-t{background:var(--bad-bg);color:var(--bad)}
+.est-info-t{background:var(--neu-bg);color:var(--neu)}
+.sis-pie{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 20px 16px;border-top:1px solid var(--line)}
+
 /* Filtros del registro */
 .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-bottom:12px}
 .filtros .campo.q{grid-column:span 2}
@@ -160,6 +180,19 @@ table.tabla{width:100%;border-collapse:collapse;font-size:13.5px}
         <span id="copiado" class="ok" role="status"></span>
       </p>
     </div>
+
+    <details class="card sis" id="sis">
+      <summary>
+        <span class="sis-t">Estado del sistema</span>
+        <span class="pill g-otro" id="sisResumen">Revisando…</span>
+        <span class="sis-ayuda">Comprueba que todo esté listo: restablecer contraseñas, crear usuarios, protección de perfiles y correo.</span>
+      </summary>
+      <ul class="sis-lista" id="sisLista" aria-live="polite"></ul>
+      <div class="sis-pie">
+        <button type="button" class="btn-sec" id="btnSis">Volver a revisar</button>
+        <span id="sisHora" class="muted"></span>
+      </div>
+    </details>
 
     <div class="barra">
       <div class="campo">
@@ -495,6 +528,100 @@ async function cargarFeed(reiniciar) {
   return ev.length;
 }
 
+/* ───────── Estado del sistema ───────── */
+const SIS_ETIQUETA = { ok: ['✅', 'Correcto', 'est-ok-t'], aviso: ['⚠️', 'Atención', 'est-aviso-t'], mal: ['⛔', 'Problema', 'est-mal-t'], info: ['ℹ️', 'Dato', 'est-info-t'] };
+const SIS = { cargando: false, hecho: false };
+
+/** Convierte lo que devuelve el servidor en una lista de comprobaciones con palabras de todos los días. */
+function evaluarSistema(d) {
+  const it = [];
+  const add = (e, titulo, detalle) => it.push({ e, titulo, detalle });
+
+  if (d.conexion) add('ok', 'Base de datos', 'Conexión correcta (usuario de la conexión: ' + d.conexion.usuario + ').');
+  else add('mal', 'Base de datos', 'No se pudo comprobar la conexión.');
+
+  // Restablecer la contraseña de otra persona = escribir en las cuentas de acceso de Supabase.
+  if (!d.auth) add('mal', 'Restablecer contraseñas de otras personas', 'La conexión no puede consultar las cuentas de acceso de Supabase (sin permiso). El botón 🔑 de Configuración fallará con «Avise al administrador del sistema». Cambiar la propia contraseña sí funciona.');
+  else if (!d.auth.tabla) add('mal', 'Restablecer contraseñas de otras personas', 'No se encontró la tabla de cuentas de acceso de Supabase en esta base de datos.');
+  else if (!d.auth.escribir) add('mal', 'Restablecer contraseñas de otras personas', 'La conexión no tiene permiso para cambiar contraseñas de otras personas. El botón 🔑 de Configuración fallará con «Avise al administrador del sistema». Cambiar la propia contraseña sí funciona.');
+  else add('ok', 'Restablecer contraseñas de otras personas', 'La conexión tiene permiso para hacerlo. La prueba definitiva es restablecer la contraseña de una cuenta de prueba.');
+
+  // Crear usuarios nuevos (Configuración → Nuevo usuario)
+  const sb = d.supabase || {};
+  if (!sb.consultado) {
+    add('aviso', 'Crear usuarios nuevos', 'No se pudo consultar la configuración de Supabase desde el servidor.');
+  } else {
+    add(sb.registroAbierto ? 'ok' : 'mal', 'Crear usuarios nuevos', sb.registroAbierto
+      ? 'Supabase permite crear cuentas desde Configuración.'
+      : 'Supabase tiene cerrado el registro de cuentas: no se podrán crear usuarios desde Configuración.');
+    add(sb.entradaInmediata ? 'ok' : 'aviso', 'Entrada de los usuarios nuevos', sb.entradaInmediata
+      ? 'Una cuenta nueva entra de inmediato, sin confirmar el correo.'
+      : 'Supabase pide confirmar el correo: una cuenta nueva no podrá entrar hasta confirmarlo.');
+  }
+
+  // Protección del directorio de usuarios del cotizador principal
+  const pf = d.perfiles;
+  if (!pf) {
+    add('aviso', 'Protección de los perfiles', 'No se pudo comprobar.');
+  } else if (!pf.tabla) {
+    add('aviso', 'Protección de los perfiles', 'No se encontró la tabla de perfiles en esta base de datos.');
+  } else if (!pf.columnaPortal) {
+    add('mal', 'Protección de los perfiles', 'Falta la columna «portal»: las cuentas de Líder no se distinguen de las del cotizador principal. Se crea sola al usar el Cotizador Líder; si sigue faltando, avíseme.');
+  } else if (pf.rls && pf.politica && pf.disparador) {
+    add('ok', 'Protección de los perfiles', 'Aplicada: una cuenta de Líder solo ve su propio perfil y no puede cambiar su portal.');
+  } else {
+    const falta = [];
+    if (!pf.rls) falta.push('la seguridad por filas está apagada en los perfiles');
+    if (!pf.politica) falta.push('falta la regla que limita lo que ve una cuenta de Líder');
+    if (!pf.disparador) falta.push('falta el candado del portal');
+    add('aviso', 'Protección de los perfiles', 'No está completa: ' + falta.join('; ') + '. Se aplica sola al usar el Cotizador Líder y se deshace si algo falla; si persiste, avíseme.');
+  }
+
+  // Correo
+  const co = d.correo || {};
+  add(co.configurado ? 'ok' : 'aviso', 'Correo del Cotizador Líder', co.configurado
+    ? 'Listo: sale desde ' + co.remitente + '. Las solicitudes de emisión van a ' + co.destinoEmisiones + '.'
+    : 'Falta la clave de aplicación de Gmail (variable LIDER_SMTP_PASS en Vercel). Mientras tanto se puede descargar el PDF y enviarlo a mano.');
+
+  // Usuarios
+  if (d.lider) add('info', 'Usuarios del Cotizador Líder', d.lider.total + (d.lider.total === 1 ? ' usuario' : ' usuarios') + ' (' + d.lider.coordinadores + (d.lider.coordinadores === 1 ? ' coordinador' : ' coordinadores') + ', ' + d.lider.activos + (d.lider.activos === 1 ? ' activo' : ' activos') + ').');
+  return it;
+}
+
+function pintarSistema(items) {
+  $('sisLista').innerHTML = items.map((i) => {
+    const e = SIS_ETIQUETA[i.e];
+    return '<li><span class="ic" aria-hidden="true">' + e[0] + '</span><span><strong>' + esc(i.titulo) + '</strong> <span class="est ' + e[2] + '">' + e[1] + '</span><span class="det">' + esc(i.detalle) + '</span></span></li>';
+  }).join('');
+  const mal = items.filter((i) => i.e === 'mal').length;
+  const aviso = items.filter((i) => i.e === 'aviso').length;
+  const r = $('sisResumen');
+  if (mal) { r.className = 'pill est-mal-t'; r.textContent = '⛔ ' + mal + (mal === 1 ? ' problema' : ' problemas'); }
+  else if (aviso) { r.className = 'pill est-aviso-t'; r.textContent = '⚠️ ' + aviso + (aviso === 1 ? ' aviso' : ' avisos'); }
+  else { r.className = 'pill est-ok-t'; r.textContent = '✅ Todo listo'; }
+}
+
+async function revisarSistema() {
+  if (SIS.cargando) return;
+  SIS.cargando = true;
+  const b = $('btnSis'); b.disabled = true;
+  if (!SIS.hecho) $('sisResumen').textContent = 'Revisando…';
+  try {
+    const d = await api('sistema.diagnostico');
+    pintarSistema(evaluarSistema(d));
+    SIS.hecho = true;
+    $('sisHora').textContent = 'Revisado a las ' + new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    anunciar('Estado del sistema revisado: ' + $('sisResumen').textContent + '.');
+  } catch (e) {
+    if (e.silencioso) return;
+    $('sisResumen').className = 'pill est-aviso-t';
+    $('sisResumen').textContent = '⚠️ Sin revisar';
+    $('sisLista').innerHTML = '<li><span class="ic" aria-hidden="true">⚠️</span><span><strong>No se pudo revisar</strong><span class="det">' + esc(e.message || 'Error desconocido.') + '</span></span></li>';
+  } finally {
+    SIS.cargando = false; b.disabled = false;
+  }
+}
+
 /* ───────── Carga general ───────── */
 function marcarActualizado() {
   E.ultima = Date.now();
@@ -534,6 +661,7 @@ function programarAuto() {
 function enlazar() {
   $('enlace').textContent = location.origin + '/cotizadorlider';
   $('btnActualizar').onclick = () => refrescar(false);
+  $('btnSis').onclick = revisarSistema;
   $('periodo').onchange = () => refrescar(false);
   $('auto').onchange = programarAuto;
   $('filtros').onsubmit = async (ev) => {
@@ -594,6 +722,7 @@ async function iniciar() {
   $('app').classList.remove('hidden');
   enlazar();
   programarAuto();
+  revisarSistema();   // en segundo plano: no hace esperar a la actividad
   await refrescar(false);
 }
 
