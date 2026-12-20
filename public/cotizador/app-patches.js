@@ -345,8 +345,8 @@
 
       const tr = document.createElement('tr');
       tr.innerHTML =
-        '<td data-label="Correo" style="font-size:13px">' + (u.email || '') + (u.username ? '<div style="font-size:11px;color:var(--muted)">@' + u.username + '</div>' : '') + '</td>' +
-        '<td data-label="Nombre" style="font-size:13px">' + (u.nombre || '—') + '</td>' +
+        '<td data-label="Correo" style="font-size:13px">' + pfEsc(u.email || '') + (u.username ? '<div style="font-size:11px;color:var(--muted)">@' + pfEsc(u.username) + '</div>' : '') + '</td>' +
+        '<td data-label="Nombre" style="font-size:13px">' + pfEsc(u.nombre || '—') + '</td>' +
         '<td data-label="Rol">' + rolBadge + '</td>' +
         '<td data-label="Agencia">' + agBadge + '</td>' +
         '<td data-label="Estado">' + statusBadge + '</td>' +
@@ -489,7 +489,7 @@
     }
     // Si yo soy admin, mi único valor es yo mismo (sin opción de elegir)
     if (me._realRol === 'admin') {
-      sel.innerHTML = '<option value="' + me.id + '">' + (me.nombre || me.email) + ' (yo)</option>';
+      sel.innerHTML = '<option value="' + pfEsc(me.id) + '">' + pfEsc(me.nombre || me.email) + ' (yo)</option>';
       sel.value = me.id;
       sel.disabled = true;
       ff.style.display = '';
@@ -499,7 +499,7 @@
     const admins = DB.users.list().filter(u => u.rol === 'admin' && u.active);
     sel.innerHTML =
       '<option value="">— Sin admin asignado —</option>' +
-      admins.map(a => '<option value="' + a.id + '">' + (a.nombre || a.email) + '</option>').join('');
+      admins.map(a => '<option value="' + pfEsc(a.id) + '">' + pfEsc(a.nombre || a.email) + '</option>').join('');
     sel.value = currentAdminId || '';
     sel.disabled = false;
     ff.style.display = '';
@@ -890,8 +890,7 @@
   // no-op: la emisión se perdía aunque el aviso dijera «guardada». Ahora se guarda en Supabase, igual
   // que el formulario simple de emisiones (saveEmision).
 
-  const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escHtml = pfEsc;   // definido en esc.js (se carga antes que este archivo)
 
   /** «204», «17,50», «2.000» o «1.234,56» → número; null si no lo es. */
   function numeroDeTexto(v) {
@@ -1252,7 +1251,7 @@
       users = users.filter(u => (u.agencia || 'independientes') === (me.agencia || 'independientes'));
     }
     const agentOpts = users.map(u =>
-      '<option value="' + u.email + '">' + (u.nombre || u.email) + '</option>'
+      '<option value="' + pfEsc(u.email) + '">' + pfEsc(u.nombre || u.email) + '</option>'
     ).join('');
 
     const agOpts = AGENCIAS.map(a =>
@@ -1377,7 +1376,7 @@
       (r.notas || '').replace(/\n/g, ' ')
     ]);
     const csv = [headers, ...rows].map(row =>
-      row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')
+      row.map(pfCsvCell).join(',')
     ).join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url  = URL.createObjectURL(blob);

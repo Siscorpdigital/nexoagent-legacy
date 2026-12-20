@@ -446,6 +446,8 @@ document.addEventListener('change', (e) => {
 });
 
 /* ═══════════════ POR EMITIR ═══════════════ */
+// Seguridad: los N° que van dentro de onclick="fn('ID')" en estas listas los valida el servidor (cotizaciones: LD-XXXX; emisiones: letras,
+// números y . _ - /), así que nunca traen comillas. Si esa regla cambiara, habría que pasar a addEventListener, como en el cotizador principal.
 function renderPorEmitir() {
   poblarFiltroAgente();
   const q = ($('peSearch').value || '').toLowerCase();

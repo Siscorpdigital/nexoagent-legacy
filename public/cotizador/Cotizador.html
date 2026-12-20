@@ -16,6 +16,7 @@
 <script src="/cotizador/vendor/supabase-2.45.4.min.js"></script>
 <script src="/cotizador/supabase-config.js"></script>
 <script src="/cotizador/nexo-config.js"></script>
+<script src="/cotizador/esc.js"></script>
 <script src="/cotizador/db.js"></script>
 <script src="/cotizador/a11y.js" defer></script>
 <style>
@@ -2904,13 +2905,13 @@ function renderTable() {
     const ageClass = ageTagClass(p);
     tr.innerHTML = `
       <td data-label="Parentesco"><div class="sw"><select class="fsel" onchange="upd(${p.id},'rel',this.value)">${relOpts(p.rel)}</select></div></td>
-      <td data-label="Nombre"><input class="fi" type="text" value="${p.name}" placeholder="Nombre completo" onchange="upd(${p.id},'name',this.value)"></td>
+      <td data-label="Nombre"><input class="fi" type="text" value="${pfEsc(p.name)}" placeholder="Nombre completo" onchange="upd(${p.id},'name',this.value)"></td>
       <td data-label="Sexo"><div class="sw"><select class="fsel" onchange="upd(${p.id},'sex',this.value)">
         <option value="M"${p.sex==='M'?' selected':''}>M</option>
         <option value="F"${p.sex==='F'?' selected':''}>F</option>
       </select></div></td>
       <td data-label="F. Nacimiento"><div class="pf-date-wrap"><input class="fi" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${pfIsoToDmy(p.dob)}" oninput="plFmtDate(this)" onchange="updDobText(${p.id}, this.value)"><button type="button" class="pf-cal-btn" title="Elegir en calendario" onclick="pfOpenCalendar(this.previousElementSibling)">📅</button></div></td>
-      <td data-label="Edad"><span class="${ageClass}">${p.age !== null ? p.age : '—'}</span></td>
+      <td data-label="Edad"><span class="${ageClass}">${pfEsc(p.age !== null ? p.age : '—')}</span></td>
       <td class="actions"><button class="bdel" onclick="delPerson(${p.id})" title="Eliminar" ${canDel ? '' : 'disabled'}>×</button></td>`;
     tbody.appendChild(tr);
   });
@@ -2933,7 +2934,7 @@ function renderAlerts() {
     if (p.age === null) return;
     const max = REL_MAX[p.rel] || 85;
     if (p.age > max) {
-      addAl(box, 'err', '⚠️', `<strong>${p.name || p.rel}</strong>: la edad de <strong>${p.age} años</strong> supera el límite de <strong>${max} años</strong> para el parentesco "${p.rel}".`);
+      addAl(box, 'err', '⚠️', `<strong>${pfEsc(p.name || p.rel)}</strong>: la edad de <strong>${pfEsc(p.age)} años</strong> supera el límite de <strong>${max} años</strong> para el parentesco "${pfEsc(p.rel)}".`);
     }
   });
   const filiatorios = st.ppl.filter(p => ['Padre','Madre','Suegro','Suegra'].includes(p.rel));
@@ -3030,10 +3031,10 @@ function renderResult() {
     const ageWarn = p.age !== null && p.age > max ? `<span style="color:var(--err);font-size:11px;margin-left:6px">⚠ Excede ${max} años</span>` : '';
     pH += `<div class="sr" style="flex-direction:column;align-items:flex-start;gap:3px;padding:10px 16px">
       <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
-        <strong style="font-size:13.5px">${nm}${ageWarn}</strong>
+        <strong style="font-size:13.5px">${pfEsc(nm)}${ageWarn}</strong>
         <span style="font-size:12px;color:var(--muted);font-style:italic">${isGroup() ? 'Prima grupal' : fmt$(prima)}</span>
       </div>
-      <div class="srs">${p.rel} · ${sx} · ${ag}</div>
+      <div class="srs">${pfEsc(p.rel)} · ${sx} · ${pfEsc(ag)}</div>
     </div>`;
   });
   if (isGroup()) {
@@ -3045,12 +3046,12 @@ function renderResult() {
 }
 
 function sr(lbl, val) {
-  return `<div class="sr"><span class="srl">${lbl}</span><span class="srv">${val}</span></div>`;
+  return `<div class="sr"><span class="srl">${pfEsc(lbl)}</span><span class="srv">${pfEsc(val)}</span></div>`;
 }
 function srTit(lbl, val) {
   return `<div class="sr">
-    <span class="srl" style="display:flex;align-items:center;gap:6px">${lbl}</span>
-    <span class="srv">${val}</span>
+    <span class="srl" style="display:flex;align-items:center;gap:6px">${pfEsc(lbl)}</span>
+    <span class="srv">${pfEsc(val)}</span>
   </div>`;
 }
 
@@ -3242,12 +3243,12 @@ function renderHistorial() {
     tr.title = 'Ver detalle';
     tr.onclick = () => showHistDetail(r);
     tr.innerHTML = `
-      <td data-label="N° Cotización" style="font-size:12px;font-weight:700;color:var(--pf-slate-dk);white-space:nowrap">${r.id}</td>
+      <td data-label="N° Cotización" style="font-size:12px;font-weight:700;color:var(--pf-slate-dk);white-space:nowrap">${pfEsc(r.id)}</td>
       <td data-label="Fecha" style="font-size:12px">${fechaStr}<div style="font-size:11px;color:var(--muted)">${horaStr}</div></td>
-      <td data-label="Titular" style="font-size:12.5px"><strong>${r.titular.nombres || '—'} ${r.titular.apellidos || ''}</strong><div style="font-size:11px;color:var(--muted)">${r.titular.cedula || '—'}</div></td>
-      <td data-label="Plan / Cobertura" style="font-size:12px">${r.plan}<div style="font-size:11px;color:var(--muted)">Cob. $ ${Number(r.cobertura).toLocaleString()}</div></td>
-      <td data-label="Prima" style="font-size:13px;font-family:'Anton',sans-serif;color:var(--pf-slate-dk)">$ ${Number(r.prima).toLocaleString('es-VE', {minimumFractionDigits: r.prima%1?2:0, maximumFractionDigits:2})}<div style="font-size:11px;color:var(--muted);font-family:'Inter',sans-serif">${r.formaPago}</div></td>
-      <td data-label="Agente" style="font-size:12px">${r.agente}</td>
+      <td data-label="Titular" style="font-size:12.5px"><strong>${pfEsc(r.titular.nombres || '—')} ${pfEsc(r.titular.apellidos || '')}</strong><div style="font-size:11px;color:var(--muted)">${pfEsc(r.titular.cedula || '—')}</div></td>
+      <td data-label="Plan / Cobertura" style="font-size:12px">${pfEsc(r.plan)}<div style="font-size:11px;color:var(--muted)">Cob. $ ${Number(r.cobertura).toLocaleString()}</div></td>
+      <td data-label="Prima" style="font-size:13px;font-family:'Anton',sans-serif;color:var(--pf-slate-dk)">$ ${Number(r.prima).toLocaleString('es-VE', {minimumFractionDigits: r.prima%1?2:0, maximumFractionDigits:2})}<div style="font-size:11px;color:var(--muted);font-family:'Inter',sans-serif">${pfEsc(r.formaPago)}</div></td>
+      <td data-label="Agente" style="font-size:12px">${pfEsc(r.agente)}</td>
       <td data-label="Estado">${emailBadge}</td>`;
     tbody.appendChild(tr);
   });
@@ -3276,7 +3277,7 @@ function showHistDetail(r) {
     const li = document.createElement('div');
     li.className = 'sr';
     li.style.fontSize = '13px';
-    li.innerHTML = `<span class="srl">${a.rel}</span><span class="srv">${a.name || '—'} · ${a.sex==='M'?'M':'F'} · ${a.age !== null ? a.age+' años' : '—'}</span>`;
+    li.innerHTML = `<span class="srl">${pfEsc(a.rel)}</span><span class="srv">${pfEsc(a.name || '—')} · ${a.sex==='M'?'M':'F'} · ${pfEsc(a.age != null ? a.age+' años' : '—')}</span>`;
     afList.appendChild(li);
   });
 
@@ -3321,7 +3322,7 @@ function exportHistCSV() {
       r.agente,
       r.emailEnviado ? 'Sí' : 'No',
       (r.afiliados||[]).map(a => `${a.rel}:${a.name||'?'}(${a.age||'?'})`).join(' | ')
-    ].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',');
+    ].map(pfCsvCell).join(',');
   });
   const csv = [headers.join(','), ...rows].join('\n');
   const blob = new Blob(['\uFEFF'+csv], { type:'text/csv;charset=utf-8' });
@@ -3639,8 +3640,8 @@ function renderAdminTable() {
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td style="font-size:13px">${u.email}</td>
-      <td style="font-size:13px">${u.nombre}</td>
+      <td style="font-size:13px">${pfEsc(u.email)}</td>
+      <td style="font-size:13px">${pfEsc(u.nombre)}</td>
       <td>${rolBadge}</td>
       <td>${statusBadge}</td>
       <td>
@@ -3943,10 +3944,10 @@ function renderPipeline() {
       const card = document.createElement('div');
       card.className = 'kanban-card';
       card.onclick = () => openLeadModal(r.id);
-      card.innerHTML = '<div class="kc-name" title="' + nomTit + '">' + nomTit + '</div>' +
-        '<div class="kc-plan">' + r.plan + ' · $' + Number(r.cov).toLocaleString() + '</div>' +
-        '<div class="kc-prima">$ ' + Number(r.prima).toLocaleString('es-VE', {minimumFractionDigits:r.prima%1?2:0,maximumFractionDigits:2}) + ' <span style="font-family:Inter,sans-serif;font-size:11px;font-weight:400;color:var(--muted)">/ ' + r.pago + '</span></div>' +
-        (r.notas ? '<div class="kc-nota">📝 ' + r.notas + '</div>' : '') +
+      card.innerHTML = '<div class="kc-name" title="' + pfEsc(nomTit) + '">' + pfEsc(nomTit) + '</div>' +
+        '<div class="kc-plan">' + pfEsc(r.plan) + ' · $' + Number(r.cov).toLocaleString() + '</div>' +
+        '<div class="kc-prima">$ ' + Number(r.prima).toLocaleString('es-VE', {minimumFractionDigits:r.prima%1?2:0,maximumFractionDigits:2}) + ' <span style="font-family:Inter,sans-serif;font-size:11px;font-weight:400;color:var(--muted)">/ ' + pfEsc(r.pago) + '</span></div>' +
+        (r.notas ? '<div class="kc-nota">📝 ' + pfEsc(r.notas) + '</div>' : '') +
         '<div class="kc-date">🗓 ' + fechaStr + '</div>';
       col.appendChild(card);
     });
@@ -3982,18 +3983,18 @@ function openLeadModal(qid) {
 
   // Quote info
   $('lm-quote').innerHTML =
-    '<div class="sr"><span class="srl">N° Cotización</span><span class="srv">' + r.id + '</span></div>' +
-    '<div class="sr"><span class="srl">Plan</span><span class="srv">' + r.plan + '</span></div>' +
+    '<div class="sr"><span class="srl">N° Cotización</span><span class="srv">' + pfEsc(r.id) + '</span></div>' +
+    '<div class="sr"><span class="srl">Plan</span><span class="srv">' + pfEsc(r.plan) + '</span></div>' +
     '<div class="sr"><span class="srl">Cobertura</span><span class="srv">$ ' + Number(r.cov).toLocaleString() + ' USD</span></div>' +
     '<div class="sr"><span class="srl">Prima</span><span class="srv" style="font-family:Anton,sans-serif;font-size:16px">$ ' + Number(r.prima).toLocaleString('es-VE', {minimumFractionDigits:r.prima%1?2:0,maximumFractionDigits:2}) + '</span></div>' +
-    '<div class="sr"><span class="srl">Forma pago</span><span class="srv">' + r.pago + '</span></div>';
+    '<div class="sr"><span class="srl">Forma pago</span><span class="srv">' + pfEsc(r.pago) + '</span></div>';
 
   // Titular
   $('lm-titular').innerHTML =
-    '<div class="sr"><span class="srl">Nombre</span><span class="srv">' + nomTit + '</span></div>' +
-    '<div class="sr"><span class="srl">Cédula</span><span class="srv">' + (r.titular.cedula || '—') + '</span></div>' +
-    '<div class="sr"><span class="srl">Teléfono</span><span class="srv">' + (r.titular.telefono || '—') + '</span></div>' +
-    '<div class="sr"><span class="srl">Email</span><span class="srv" style="font-size:12px">' + (r.titular.email || '—') + '</span></div>';
+    '<div class="sr"><span class="srl">Nombre</span><span class="srv">' + pfEsc(nomTit) + '</span></div>' +
+    '<div class="sr"><span class="srl">Cédula</span><span class="srv">' + pfEsc(r.titular.cedula || '—') + '</span></div>' +
+    '<div class="sr"><span class="srl">Teléfono</span><span class="srv">' + pfEsc(r.titular.telefono || '—') + '</span></div>' +
+    '<div class="sr"><span class="srl">Email</span><span class="srv" style="font-size:12px">' + pfEsc(r.titular.email || '—') + '</span></div>';
 
   $('lm-notas').value = r.notas || '';
   $('leadModal').classList.remove('hidden');
@@ -4078,13 +4079,14 @@ function renderEmisiones() {
   filtered.forEach(e => {
     const nom = [e.titular.nombres, e.titular.apellidos].filter(Boolean).join(' ');
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td data-label="N° Contrato" style="font-size:12.5px;font-weight:700;color:var(--pf-slate-dk)">' + e.id + '</td>' +
-      '<td data-label="Fecha" style="font-size:12.5px">' + (e.fecha || '—') + '</td>' +
-      '<td data-label="Titular" style="font-size:13px"><strong>' + nom + '</strong><div style="font-size:11px;color:var(--muted)">' + (e.titular.cedula||'—') + '</div></td>' +
-      '<td data-label="Plan / Cobertura" style="font-size:12.5px">' + e.plan + '<div style="font-size:11px;color:var(--muted)">Cob. $' + (e.cob ? Number(e.cob).toLocaleString() : '—') + '</div></td>' +
+    tr.innerHTML = '<td data-label="N° Contrato" style="font-size:12.5px;font-weight:700;color:var(--pf-slate-dk)">' + pfEsc(e.id) + '</td>' +
+      '<td data-label="Fecha" style="font-size:12.5px">' + pfEsc(e.fecha || '—') + '</td>' +
+      '<td data-label="Titular" style="font-size:13px"><strong>' + pfEsc(nom) + '</strong><div style="font-size:11px;color:var(--muted)">' + pfEsc(e.titular.cedula||'—') + '</div></td>' +
+      '<td data-label="Plan / Cobertura" style="font-size:12.5px">' + pfEsc(e.plan) + '<div style="font-size:11px;color:var(--muted)">Cob. $' + (e.cob ? Number(e.cob).toLocaleString() : '—') + '</div></td>' +
       '<td data-label="Prima" style="font-family:Anton,sans-serif;font-size:17px;color:var(--pf-slate-dk)">$' + (e.prima ? Number(e.prima).toLocaleString('es-VE') : '—') + '</td>' +
-      '<td data-label="Forma Pago" style="font-size:12.5px">' + (e.pago||'—') + '</td>' +
-      '<td class="actions"><button class="bdel" style="width:24px;height:24px;font-size:13px;border-radius:4px" onclick="deleteEmision(' + "'" + e.id + "'" + ')">🗑️</button></td>';
+      '<td data-label="Forma Pago" style="font-size:12.5px">' + pfEsc(e.pago||'—') + '</td>' +
+      '<td class="actions"><button type="button" class="bdel" data-del style="width:24px;height:24px;font-size:13px;border-radius:4px" aria-label="Eliminar la emisión">🗑️</button></td>';
+    tr.querySelector('[data-del]').onclick = () => deleteEmision(e.id);
     tbody.appendChild(tr);
   });
 }
@@ -4149,15 +4151,17 @@ function renderPorEmitir() {
     const fecha = (r.fecha || '').slice(0, 10) || '—';
     const tr = document.createElement('tr');
     tr.innerHTML =
-      '<td data-label="N° Cotización" style="font-size:12.5px;font-weight:700;color:var(--pf-slate-dk)">' + r.id + '</td>' +
-      '<td data-label="Fecha" style="font-size:12.5px">' + fecha + '</td>' +
-      '<td data-label="Titular" style="font-size:13px"><strong>' + nom + '</strong><div style="font-size:11px;color:var(--muted)">' + (t.cedula || '—') + '</div></td>' +
-      '<td data-label="Plan / Cobertura" style="font-size:12.5px">' + (r.plan || '—') + '<div style="font-size:11px;color:var(--muted)">Cob. $' + (r.cobertura ? Number(r.cobertura).toLocaleString() : '—') + '</div></td>' +
+      '<td data-label="N° Cotización" style="font-size:12.5px;font-weight:700;color:var(--pf-slate-dk)">' + pfEsc(r.id) + '</td>' +
+      '<td data-label="Fecha" style="font-size:12.5px">' + pfEsc(fecha) + '</td>' +
+      '<td data-label="Titular" style="font-size:13px"><strong>' + pfEsc(nom) + '</strong><div style="font-size:11px;color:var(--muted)">' + pfEsc(t.cedula || '—') + '</div></td>' +
+      '<td data-label="Plan / Cobertura" style="font-size:12.5px">' + pfEsc(r.plan || '—') + '<div style="font-size:11px;color:var(--muted)">Cob. $' + (r.cobertura ? Number(r.cobertura).toLocaleString() : '—') + '</div></td>' +
       '<td data-label="Prima" style="font-family:Anton,sans-serif;font-size:17px;color:var(--pf-slate-dk)">$' + (r.prima ? Number(r.prima).toLocaleString('es-VE') : '—') + '</td>' +
       '<td class="actions" style="white-space:nowrap">' +
-        '<button class="btn btn-p" style="height:30px;padding:0 12px;font-size:12px" onclick="reopenForEmission(\'' + r.id + '\')">📄 Emitir</button> ' +
-        '<button class="btn btn-o" style="height:30px;padding:0 10px;font-size:12px" onclick="unmarkEmissionUI(\'' + r.id + '\')">Quitar</button>' +
+        '<button type="button" class="btn btn-p" data-pe="emitir" style="height:30px;padding:0 12px;font-size:12px">📄 Emitir</button> ' +
+        '<button type="button" class="btn btn-o" data-pe="quitar" style="height:30px;padding:0 10px;font-size:12px">Quitar</button>' +
       '</td>';
+    tr.querySelector('[data-pe=emitir]').onclick = () => reopenForEmission(r.id);
+    tr.querySelector('[data-pe=quitar]').onclick = () => unmarkEmissionUI(r.id);
     tbody.appendChild(tr);
   });
 }
@@ -4438,12 +4442,12 @@ function renderGlobalPipeline() {
       card.className = 'kanban-card';
       card.onclick = () => openGpLeadModal(r);
       card.innerHTML =
-        '<div class="kc-name" title="' + nomTit + '">' + nomTit + '</div>' +
-        '<div class="kc-plan">' + r.plan + ' · $' + Number(r.cov||0).toLocaleString() + '</div>' +
+        '<div class="kc-name" title="' + pfEsc(nomTit) + '">' + pfEsc(nomTit) + '</div>' +
+        '<div class="kc-plan">' + pfEsc(r.plan) + ' · $' + Number(r.cov||0).toLocaleString() + '</div>' +
         '<div class="kc-prima">$ ' + primaFmt +
-          '<span style="font-family:Inter,sans-serif;font-size:11px;font-weight:400;color:var(--muted)"> / ' + (r.pago||'—') + '</span></div>' +
-        '<div class="gp-agent-badge">👤 ' + r._agente + '</div>' +
-        (r.notas ? '<div class="kc-nota">📝 ' + r.notas + '</div>' : '') +
+          '<span style="font-family:Inter,sans-serif;font-size:11px;font-weight:400;color:var(--muted)"> / ' + pfEsc(r.pago||'—') + '</span></div>' +
+        '<div class="gp-agent-badge">👤 ' + pfEsc(r._agente) + '</div>' +
+        (r.notas ? '<div class="kc-nota">📝 ' + pfEsc(r.notas) + '</div>' : '') +
         '<div class="kc-date">🗓 ' + dateStr + '</div>';
       col.appendChild(card);
     });
@@ -4481,19 +4485,19 @@ function openGpLeadModal(record) {
     minimumFractionDigits: record.prima % 1 ? 2 : 0, maximumFractionDigits: 2
   });
   $('lm-quote').innerHTML =
-    '<div class="sr"><span class="srl">N° Cotización</span><span class="srv">' + record.id + '</span></div>' +
-    '<div class="sr"><span class="srl">Agente</span><span class="srv" style="color:var(--pf-teal);font-weight:700">' + record._agente + '</span></div>' +
-    '<div class="sr"><span class="srl">Plan</span><span class="srv">' + record.plan + '</span></div>' +
+    '<div class="sr"><span class="srl">N° Cotización</span><span class="srv">' + pfEsc(record.id) + '</span></div>' +
+    '<div class="sr"><span class="srl">Agente</span><span class="srv" style="color:var(--pf-teal);font-weight:700">' + pfEsc(record._agente) + '</span></div>' +
+    '<div class="sr"><span class="srl">Plan</span><span class="srv">' + pfEsc(record.plan) + '</span></div>' +
     '<div class="sr"><span class="srl">Cobertura</span><span class="srv">$ ' + Number(record.cov||0).toLocaleString() + ' USD</span></div>' +
     '<div class="sr"><span class="srl">Prima</span><span class="srv" style="font-family:Anton,sans-serif;font-size:16px">$ ' + primaFmt + '</span></div>' +
-    '<div class="sr"><span class="srl">Forma pago</span><span class="srv">' + (record.pago||'—') + '</span></div>';
+    '<div class="sr"><span class="srl">Forma pago</span><span class="srv">' + pfEsc(record.pago||'—') + '</span></div>';
 
   // Titular
   $('lm-titular').innerHTML =
-    '<div class="sr"><span class="srl">Nombre</span><span class="srv">' + nomTit + '</span></div>' +
-    '<div class="sr"><span class="srl">Cédula</span><span class="srv">' + (record.titular?.cedula||'—') + '</span></div>' +
-    '<div class="sr"><span class="srl">Teléfono</span><span class="srv">' + (record.titular?.telefono||'—') + '</span></div>' +
-    '<div class="sr"><span class="srl">Email</span><span class="srv" style="font-size:12px">' + (record.titular?.email||'—') + '</span></div>';
+    '<div class="sr"><span class="srl">Nombre</span><span class="srv">' + pfEsc(nomTit) + '</span></div>' +
+    '<div class="sr"><span class="srl">Cédula</span><span class="srv">' + pfEsc(record.titular?.cedula||'—') + '</span></div>' +
+    '<div class="sr"><span class="srl">Teléfono</span><span class="srv">' + pfEsc(record.titular?.telefono||'—') + '</span></div>' +
+    '<div class="sr"><span class="srl">Email</span><span class="srv" style="font-size:12px">' + pfEsc(record.titular?.email||'—') + '</span></div>';
 
   $('lm-notas').value = record.notas || '';
 
@@ -4582,7 +4586,7 @@ function exportPipelineCSV() {
       r.pago,
       r.prima,
       r.notas || '',
-    ].map(v => '"' + String(v||'').replace(/"/g,'""') + '"').join(',');
+    ].map(pfCsvCell).join(',');
   });
   const csv  = [headers.join(','), ...rows].join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8' });
@@ -4649,7 +4653,7 @@ function buildMetricasUI(mode) {
   const users  = getUsers().filter(u => u.rol === 'agente' || u.rol === 'admin').map(u => u.email);
   const agentOpts = users.map(e => {
     const u = getUsers().find(x => x.email === e);
-    return `<option value="${e}">${u ? u.nombre : e}</option>`;
+    return `<option value="${pfEsc(e)}">${pfEsc(u ? u.nombre : e)}</option>`;
   }).join('');
 
   return `
@@ -4821,7 +4825,7 @@ function renderMetricasHTML(recs, hist, agents, suffix, mode) {
             ${agentRows.map(({u,ar,aAlc,aVal,aCom,aRate,aLeads}) => {
               const w = Math.round(aVal/maxVal*100);
               return `<tr>
-                <td><strong>${u.nombre}</strong><div style="font-size:11px;color:var(--muted)">${u.email}</div></td>
+                <td><strong>${pfEsc(u.nombre)}</strong><div style="font-size:11px;color:var(--muted)">${pfEsc(u.email)}</div></td>
                 <td style="text-align:center;font-family:'Anton',sans-serif;font-size:17px">${ar.length}</td>
                 <td style="text-align:center;font-family:'Anton',sans-serif;font-size:17px;color:var(--ok)">${aAlc}</td>
                 <td style="text-align:center;font-weight:700;color:${parseFloat(aRate)>=50?'var(--ok)':'var(--pf-orange)'}">${aRate}%</td>
@@ -4855,7 +4859,7 @@ function renderMetricasHTML(recs, hist, agents, suffix, mode) {
             const pct = total>0?(d.cnt/total*100).toFixed(1):'0.0';
             const w   = Math.round(d.cnt/maxPlanCnt*100);
             return `<tr>
-              <td><strong>${plan}</strong></td>
+              <td><strong>${pfEsc(plan)}</strong></td>
               <td style="text-align:center;font-family:'Anton',sans-serif;font-size:17px">${d.cnt}</td>
               <td style="text-align:center">${pct}%</td>
               <td style="text-align:right;font-family:'Anton',sans-serif;font-size:14px">${fmtUSD(d.val)}</td>
@@ -4885,7 +4889,7 @@ function renderMetricasHTML(recs, hist, agents, suffix, mode) {
           ${Object.entries(byPago).sort((a,b)=>b[1].cnt-a[1].cnt).map(([pago,d])=>{
             const isMensual = pago === 'Mensual';
             return `<tr>
-              <td><strong>${pago}</strong></td>
+              <td><strong>${pfEsc(pago)}</strong></td>
               <td style="text-align:center;font-family:'Anton',sans-serif;font-size:17px">${d.cnt}</td>
               <td style="text-align:right;font-family:'Anton',sans-serif;font-size:14px">${fmtUSD(d.val)}</td>
               <td style="text-align:right;font-family:'Anton',sans-serif;font-size:14px;color:var(--pf-orange)">${fmtUSD(d.com)}</td>
@@ -4917,7 +4921,7 @@ function renderMetricasHTML(recs, hist, agents, suffix, mode) {
             const pct = total>0?(cnt/total*100).toFixed(1):'0.0';
             const w   = Math.round(cnt/maxCovCnt*100);
             return `<tr>
-              <td><strong>${cov}</strong></td>
+              <td><strong>${pfEsc(cov)}</strong></td>
               <td style="text-align:center;font-family:'Anton',sans-serif;font-size:17px">${cnt}</td>
               <td style="text-align:center">${pct}%</td>
               <td><div class="met-bar-wrap"><div class="met-bar green" style="width:${w}%"></div></div></td>
@@ -5052,7 +5056,7 @@ function exportMetricasCSV(suffix) {
       (r.afil||[]).map(a=>`${a.rel}:${a.name||'?'}(${a.age||'?'})`).join(' | '),
       r.notas || '',
       r.fechaUpdate ? new Date(r.fechaUpdate).toLocaleDateString('es-VE') : '',
-    ].map(v => '"' + String(v||'').replace(/"/g,'""') + '"').join(',');
+    ].map(pfCsvCell).join(',');
   });
 
   const csv  = [headers.join(','), ...rows].join('\n');
@@ -5251,22 +5255,22 @@ async function emailPlanilla() {
   <div style="padding:22px 26px;background:white">
     <p style="font-size:15px">Nueva solicitud de emisión recibida. La planilla completa va adjunta en PDF.</p>
     <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px">
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750;width:42%">N° Solicitud</td><td style="padding:9px 14px;border:1px solid #DDD">${nroSol}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Tomador</td><td style="padding:9px 14px;border:1px solid #DDD"><strong>${tomNombre}</strong></td></tr>
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Cédula</td><td style="padding:9px 14px;border:1px solid #DDD">${$('pl-tom-ci')?.value || 'N/D'}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Teléfono</td><td style="padding:9px 14px;border:1px solid #DDD">${$('pl-tom-tel')?.value || 'N/D'}</td></tr>
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Email Tomador</td><td style="padding:9px 14px;border:1px solid #DDD">${tomEmail || 'N/D'}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Plan</td><td style="padding:9px 14px;border:1px solid #DDD">${planVal}</td></tr>
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Cobertura</td><td style="padding:9px 14px;border:1px solid #DDD">$ ${covVal} USD</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Costo Anual</td><td style="padding:9px 14px;border:1px solid #DDD;font-size:16px;font-weight:700;color:#F2A020">$ ${primaVal} USD</td></tr>
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Frecuencia de Pago</td><td style="padding:9px 14px;border:1px solid #DDD">${freqVal}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Asesor</td><td style="padding:9px 14px;border:1px solid #DDD">${agente}</td></tr>
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Vigencia Desde</td><td style="padding:9px 14px;border:1px solid #DDD">${$('pl-vig-desde')?.value || 'N/D'}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Vigencia Hasta</td><td style="padding:9px 14px;border:1px solid #DDD">${$('pl-vig-hasta')?.value || 'N/D'}</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750;width:42%">N° Solicitud</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(nroSol)}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Tomador</td><td style="padding:9px 14px;border:1px solid #DDD"><strong>${pfEsc(tomNombre)}</strong></td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Cédula</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc($('pl-tom-ci')?.value || 'N/D')}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Teléfono</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc($('pl-tom-tel')?.value || 'N/D')}</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Email Tomador</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(tomEmail || 'N/D')}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Plan</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(planVal)}</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Cobertura</td><td style="padding:9px 14px;border:1px solid #DDD">$ ${pfEsc(covVal)} USD</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Costo Anual</td><td style="padding:9px 14px;border:1px solid #DDD;font-size:16px;font-weight:700;color:#F2A020">$ ${pfEsc(primaVal)} USD</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Frecuencia de Pago</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(freqVal)}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Asesor</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(agente)}</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Vigencia Desde</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc($('pl-vig-desde')?.value || 'N/D')}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Vigencia Hasta</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc($('pl-vig-hasta')?.value || 'N/D')}</td></tr>
     </table>
     <p style="font-size:12px;color:#888;margin-top:20px;padding-top:14px;border-top:1px solid #eee">
       Esta solicitud fue enviada automáticamente desde el sistema de Previsión Familiar.<br>
-      Asesor responsable: <strong>${agente}</strong>
+      Asesor responsable: <strong>${pfEsc(agente)}</strong>
     </p>
   </div>
   <div style="background:#2D5750;padding:12px 26px;text-align:center">
@@ -5489,9 +5493,9 @@ function downloadPdfCotizacion() {
   const pi       = PAGO_INFO[st.pago];
   const prima    = primaActual();
   const titName  = [st.titular.nombres, st.titular.apellidos].filter(Boolean).join(' ') || 'Cliente';
-  const qnum     = $('s3qnum')?.textContent || '—';
-  const dateStr  = $('s3date')?.textContent || '—';
-  const agente   = st.agent || (currentUser ? currentUser.nombre : '—');
+  const qnum     = pfEsc($('s3qnum')?.textContent || '—');
+  const dateStr  = pfEsc($('s3date')?.textContent || '—');
+  const agente   = pfEsc(st.agent || (currentUser ? currentUser.nombre : '—'));
 
   // Build all payment options
   const allPagos = cfg.pagos[st.cov];
@@ -5510,13 +5514,13 @@ function downloadPdfCotizacion() {
   // People list
   let peopleHtml = '';
   st.ppl.forEach(p => {
-    const nom = p.name?.trim() || p.rel;
+    const nom = pfEsc(p.name?.trim() || p.rel);
     const sx  = p.sex === 'M' ? 'M' : 'F';
     peopleHtml += `<tr>
       <td style="padding:7px 12px;border-bottom:1px solid #eee">${nom}</td>
-      <td style="padding:7px 12px;border-bottom:1px solid #eee">${p.rel}</td>
+      <td style="padding:7px 12px;border-bottom:1px solid #eee">${pfEsc(p.rel)}</td>
       <td style="padding:7px 12px;border-bottom:1px solid #eee;text-align:center">${sx}</td>
-      <td style="padding:7px 12px;border-bottom:1px solid #eee;text-align:center">${p.age !== null ? p.age+' años' : '—'}</td>
+      <td style="padding:7px 12px;border-bottom:1px solid #eee;text-align:center">${pfEsc(p.age !== null ? p.age+' años' : '—')}</td>
     </tr>`;
   });
 
@@ -5600,10 +5604,10 @@ function downloadPdfCotizacion() {
   <div class="section">
     <div class="section-title">Datos del Titular</div>
     <table>
-      <tr><td style="padding:7px 12px;border-bottom:1px solid #eee;width:30%;font-weight:700;color:#555">Nombre completo</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${[st.titular.nombres,st.titular.apellidos].filter(Boolean).join(' ')||'—'}</td>
-          <td style="padding:7px 12px;border-bottom:1px solid #eee;width:30%;font-weight:700;color:#555">Cédula</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${st.titular.cedula||'—'}</td></tr>
-      <tr><td style="padding:7px 12px;border-bottom:1px solid #eee;font-weight:700;color:#555">Teléfono</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${st.titular.telefono||'—'}</td>
-          <td style="padding:7px 12px;border-bottom:1px solid #eee;font-weight:700;color:#555">Correo</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${st.titular.email||'—'}</td></tr>
+      <tr><td style="padding:7px 12px;border-bottom:1px solid #eee;width:30%;font-weight:700;color:#555">Nombre completo</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${pfEsc([st.titular.nombres,st.titular.apellidos].filter(Boolean).join(' ')||'—')}</td>
+          <td style="padding:7px 12px;border-bottom:1px solid #eee;width:30%;font-weight:700;color:#555">Cédula</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${pfEsc(st.titular.cedula||'—')}</td></tr>
+      <tr><td style="padding:7px 12px;border-bottom:1px solid #eee;font-weight:700;color:#555">Teléfono</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${pfEsc(st.titular.telefono||'—')}</td>
+          <td style="padding:7px 12px;border-bottom:1px solid #eee;font-weight:700;color:#555">Correo</td><td style="padding:7px 12px;border-bottom:1px solid #eee">${pfEsc(st.titular.email||'—')}</td></tr>
     </table>
   </div>
 
@@ -5644,60 +5648,60 @@ function downloadPdfCotizacion() {
 
 function downloadPdfPlanilla() {
   // Gather all planilla field values
-  const nro      = document.getElementById('pl-nro')?.value || 'PF-SOL';
-  const fecha    = document.getElementById('pl-fecha')?.value || '';
-  const plan     = document.getElementById('pl-plan')?.value || '';
-  const planFun  = document.getElementById('pl-plan-funerario')?.value || '';
-  const vigDesde = document.getElementById('pl-vig-desde')?.value || '';
-  const vigHasta = document.getElementById('pl-vig-hasta')?.value || '';
-  const prima    = document.getElementById('pl-prima')?.value || '';
-  const cobertura= document.getElementById('pl-cobertura')?.value || '';
-  const nContrato= document.getElementById('pl-ncontrato')?.value || '';
-  const agente   = document.getElementById('pl-agente')?.value || '';
-  const freq     = document.querySelector('input[name=freq]:checked')?.value || '';
-  const tipoSol  = document.querySelector('input[name=tipoSol]:checked')?.value || '';
-  const tipoPol  = document.querySelector('input[name=tipoPol]:checked')?.value || '';
+  const nro      = pfEsc(document.getElementById('pl-nro')?.value || 'PF-SOL');
+  const fecha    = pfEsc(document.getElementById('pl-fecha')?.value || '');
+  const plan     = pfEsc(document.getElementById('pl-plan')?.value || '');
+  const planFun  = pfEsc(document.getElementById('pl-plan-funerario')?.value || '');
+  const vigDesde = pfEsc(document.getElementById('pl-vig-desde')?.value || '');
+  const vigHasta = pfEsc(document.getElementById('pl-vig-hasta')?.value || '');
+  const prima    = pfEsc(document.getElementById('pl-prima')?.value || '');
+  const cobertura= pfEsc(document.getElementById('pl-cobertura')?.value || '');
+  const nContrato= pfEsc(document.getElementById('pl-ncontrato')?.value || '');
+  const agente   = pfEsc(document.getElementById('pl-agente')?.value || '');
+  const freq     = pfEsc(document.querySelector('input[name=freq]:checked')?.value || '');
+  const tipoSol  = pfEsc(document.querySelector('input[name=tipoSol]:checked')?.value || '');
+  const tipoPol  = pfEsc(document.querySelector('input[name=tipoPol]:checked')?.value || '');
 
   // Tomador
-  const tomNom   = document.getElementById('pl-tom-nombre')?.value || '';
-  const tomCI    = document.getElementById('pl-tom-ci')?.value || '';
-  const tomEC    = document.getElementById('pl-tom-ecivil')?.value || '';
-  const tomNac   = document.getElementById('pl-tom-nac')?.value || '';
-  const tomFnac  = document.getElementById('pl-tom-fnac')?.value || '';
-  const tomEdad  = document.getElementById('pl-tom-edad')?.value || '';
-  const tomDir   = document.getElementById('pl-tom-dir')?.value || '';
-  const tomEst   = document.getElementById('pl-tom-estado')?.value || '';
-  const tomMun   = document.getElementById('pl-tom-muni')?.value || '';
-  const tomTel   = document.getElementById('pl-tom-tel')?.value || '';
-  const tomEmail = document.getElementById('pl-tom-email')?.value || '';
-  const tomProf  = document.getElementById('pl-tom-prof')?.value || '';
-  const tomIng   = document.getElementById('pl-tom-ingreso')?.value || '';
+  const tomNom   = pfEsc(document.getElementById('pl-tom-nombre')?.value || '');
+  const tomCI    = pfEsc(document.getElementById('pl-tom-ci')?.value || '');
+  const tomEC    = pfEsc(document.getElementById('pl-tom-ecivil')?.value || '');
+  const tomNac   = pfEsc(document.getElementById('pl-tom-nac')?.value || '');
+  const tomFnac  = pfEsc(document.getElementById('pl-tom-fnac')?.value || '');
+  const tomEdad  = pfEsc(document.getElementById('pl-tom-edad')?.value || '');
+  const tomDir   = pfEsc(document.getElementById('pl-tom-dir')?.value || '');
+  const tomEst   = pfEsc(document.getElementById('pl-tom-estado')?.value || '');
+  const tomMun   = pfEsc(document.getElementById('pl-tom-muni')?.value || '');
+  const tomTel   = pfEsc(document.getElementById('pl-tom-tel')?.value || '');
+  const tomEmail = pfEsc(document.getElementById('pl-tom-email')?.value || '');
+  const tomProf  = pfEsc(document.getElementById('pl-tom-prof')?.value || '');
+  const tomIng   = pfEsc(document.getElementById('pl-tom-ingreso')?.value || '');
 
   // Grupo familiar
   const grupoRows = Array.from(document.querySelectorAll('#pl-grupo-tbody tr')).map(tr => {
     return {
-      par:  tr.querySelector('.pl-par')?.value  || '',
-      nom:  tr.querySelector('.pl-nom')?.value  || '',
-      ci:   tr.querySelector('.pl-ci')?.value   || '',
-      fnac: tr.querySelector('.pl-fnac')?.value || '',
-      edad: tr.querySelector('.pl-age')?.value  || '',
-      sex:  tr.querySelector('.pl-sex')?.value  || '',
+      par:  pfEsc(tr.querySelector('.pl-par')?.value  || ''),
+      nom:  pfEsc(tr.querySelector('.pl-nom')?.value  || ''),
+      ci:   pfEsc(tr.querySelector('.pl-ci')?.value   || ''),
+      fnac: pfEsc(tr.querySelector('.pl-fnac')?.value || ''),
+      edad: pfEsc(tr.querySelector('.pl-age')?.value  || ''),
+      sex:  pfEsc(tr.querySelector('.pl-sex')?.value  || ''),
     };
   });
 
   // Beneficios
-  const covFun  = document.getElementById('pl-cov-fun')?.value || '';
-  const covMuert= document.getElementById('pl-cov-muert')?.value || '1,000';
-  const covInv  = document.getElementById('pl-cov-inv')?.value || '1,000';
-  const covGmed = document.getElementById('pl-cov-gmed')?.value || '500';
+  const covFun  = pfEsc(document.getElementById('pl-cov-fun')?.value || '');
+  const covMuert= pfEsc(document.getElementById('pl-cov-muert')?.value || '1,000');
+  const covInv  = pfEsc(document.getElementById('pl-cov-inv')?.value || '1,000');
+  const covGmed = pfEsc(document.getElementById('pl-cov-gmed')?.value || '500');
   const chkMuert= document.getElementById('pl-chk-muert')?.checked;
   const chkInv  = document.getElementById('pl-chk-inv')?.checked;
   const chkGmed = document.getElementById('pl-chk-gmed')?.checked;
 
   // Health questions
-  const s1 = document.querySelector('input[name="s1"]:checked')?.value || '—';
-  const s2 = document.querySelector('input[name="s2"]:checked')?.value || '—';
-  const s3 = document.querySelector('input[name="s3"]:checked')?.value || '—';
+  const s1 = pfEsc(document.querySelector('input[name="s1"]:checked')?.value || '—');
+  const s2 = pfEsc(document.querySelector('input[name="s2"]:checked')?.value || '—');
+  const s3 = pfEsc(document.querySelector('input[name="s3"]:checked')?.value || '—');
 
   // Detail table (health)
   const saludRows = Array.from(document.querySelectorAll('#planillaForm .pl-table tbody tr')).filter(tr => {
@@ -5705,25 +5709,25 @@ function downloadPdfPlanilla() {
     return inputs.length === 2;
   }).map(tr => {
     const inputs = tr.querySelectorAll('input[type=text]');
-    return { nom: inputs[0]?.value || '', enf: inputs[1]?.value || '' };
+    return { nom: pfEsc(inputs[0]?.value || ''), enf: pfEsc(inputs[1]?.value || '') };
   });
 
   // Payment
-  const formaPago = document.querySelector('input[name=formaPago]:checked')?.value || '';
-  const banco    = document.getElementById('pl-banco')?.value || '';
-  const refPago  = document.getElementById('pl-ref-pago')?.value || '';
+  const formaPago = pfEsc(document.querySelector('input[name=formaPago]:checked')?.value || '');
+  const banco    = pfEsc(document.getElementById('pl-banco')?.value || '');
+  const refPago  = pfEsc(document.getElementById('pl-ref-pago')?.value || '');
 
   // Intermediario
-  const intNom   = document.getElementById('pl-int-nombre')?.value || '';
-  const intCod   = document.getElementById('pl-int-codigo')?.value || '';
-  const intPct   = document.getElementById('pl-int-pct')?.value || '';
+  const intNom   = pfEsc(document.getElementById('pl-int-nombre')?.value || '');
+  const intCod   = pfEsc(document.getElementById('pl-int-codigo')?.value || '');
+  const intPct   = pfEsc(document.getElementById('pl-int-pct')?.value || '');
 
   // Declaración
-  const declNom  = document.getElementById('pl-decl-nombre')?.value || '';
-  const declCiu  = document.getElementById('pl-decl-ciudad')?.value || '';
-  const declDia  = document.getElementById('pl-decl-dia')?.value || '';
-  const declMes  = document.getElementById('pl-decl-mes')?.value || '';
-  const declAño  = document.getElementById('pl-decl-año')?.value || '';
+  const declNom  = pfEsc(document.getElementById('pl-decl-nombre')?.value || '');
+  const declCiu  = pfEsc(document.getElementById('pl-decl-ciudad')?.value || '');
+  const declDia  = pfEsc(document.getElementById('pl-decl-dia')?.value || '');
+  const declMes  = pfEsc(document.getElementById('pl-decl-mes')?.value || '');
+  const declAño  = pfEsc(document.getElementById('pl-decl-año')?.value || '');
 
   const grupoHtml = grupoRows.map((r,i) => r.nom || r.par ? `
     <tr>
@@ -5929,17 +5933,17 @@ async function sendEmail() {
     <p style="color:rgba(255,255,255,.6);margin:4px 0 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase">Cotización de Plan Contratado</p>
   </div>
   <div style="padding:24px 28px;background:white">
-    <p>Estimado/a <strong>${titName}</strong>,</p>
+    <p>Estimado/a <strong>${pfEsc(titName)}</strong>,</p>
     <p style="color:#444;font-size:14px">Adjunto encontrará su cotización completa en PDF. A continuación, el resumen:</p>
     <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
-      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750;width:40%">N° de Cotización</td><td style="padding:9px 14px;border:1px solid #DDD">${qnum}</td></tr>
+      <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750;width:40%">N° de Cotización</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(qnum)}</td></tr>
       <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Plan</td><td style="padding:9px 14px;border:1px solid #DDD">${cfg.nombre}</td></tr>
       <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Cobertura</td><td style="padding:9px 14px;border:1px solid #DDD">$ ${st.cov.toLocaleString()} USD</td></tr>
       <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Costo</td><td style="padding:9px 14px;border:1px solid #DDD;font-size:16px;font-weight:700;color:#F2A020">${fmt$(prima)}</td></tr>
       <tr style="background:#F4F7F6"><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Forma de Pago</td><td style="padding:9px 14px;border:1px solid #DDD">${pi.label} — ${pi.sub}</td></tr>
-      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Asesor</td><td style="padding:9px 14px;border:1px solid #DDD">${agente}</td></tr>
+      <tr><td style="padding:9px 14px;border:1px solid #DDD;font-weight:700;color:#2D5750">Asesor</td><td style="padding:9px 14px;border:1px solid #DDD">${pfEsc(agente)}</td></tr>
     </table>
-    ${extra ? '<p style="font-size:14px;background:#F0F7F6;padding:12px 16px;border-left:3px solid #2BAA8A;border-radius:4px">' + extra + '</p>' : ''}
+    ${extra ? '<p style="font-size:14px;background:#F0F7F6;padding:12px 16px;border-left:3px solid #2BAA8A;border-radius:4px">' + pfEsc(extra).replace(/\r?\n/g, '<br>') + '</p>' : ''}
     <p style="font-size:12px;color:#888;margin-top:24px;padding-top:16px;border-top:1px solid #eee">
       Esta cotización es de carácter referencial y no constituye un contrato.<br>
       Los valores pueden ajustarse según evaluación al momento de la contratación. Tarifa vigente 2026.
