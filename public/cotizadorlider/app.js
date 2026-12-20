@@ -185,7 +185,8 @@ async function llamar(ruta, cuerpo, etiquetaError) {
     mostrarLogin('Su sesión expiró. Inicie sesión de nuevo.');
   }
   if (!res.ok) {
-    const e = new Error(j.error || j.message || (etiquetaError || 'Error') + ' (HTTP ' + res.status + ')');
+    // «detalle» solo lo envía el servidor cuando quien consulta es Superadmin: la causa técnica de un error del servidor.
+    const e = new Error((j.error || j.message || (etiquetaError || 'Error') + ' (HTTP ' + res.status + ')') + (j.detalle ? ' — Detalle técnico: ' + j.detalle : ''));
     e.status = res.status; e.codigo = j.codigo;
     throw e;
   }
@@ -234,19 +235,32 @@ function toggleLoginPass() { const i = $('loginPass'); i.type = i.type === 'pass
 
 function mensajeLogin(error) {
   const m = String((error && error.message) || '').toLowerCase();
-  if (m.includes('invalid')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('invalid')) return 'Usuario o correo, o contraseña, incorrectos.';
   if (m.includes('confirm')) return 'Su cuenta aún no está confirmada. Avise a su coordinador.';
   if (m.includes('rate') || m.includes('too many')) return 'Demasiados intentos. Espere unos minutos e intente de nuevo.';
   return (error && error.message) || 'No se pudo iniciar sesión.';
 }
 
+/** Igual que en el cotizador principal: si lo escrito no lleva «@», es un nombre de usuario y se busca su correo. */
+async function correoDeAcceso(identificador) {
+  if (identificador.includes('@')) return identificador.toLowerCase();
+  // Se prueba tal como se escribió y, si no aparece, en minúsculas (el usuario puede estar guardado de cualquiera de las dos formas).
+  for (const uname of new Set([identificador, identificador.toLowerCase()])) {
+    const { data, error } = await supa.rpc('lookup_email_by_username', { uname });
+    if (error) throw new Error('No se pudo comprobar el usuario. Intente con su correo electrónico.');
+    if (data) return String(data).trim().toLowerCase();
+  }
+  throw new Error('El usuario no está registrado en el sistema.');
+}
+
 async function doLogin() {
-  const email = $('loginEmail').value.trim().toLowerCase();
+  const ident = $('loginEmail').value.trim();
   const pass = $('loginPass').value;
-  if (!email || !pass) return showLoginErr('Ingrese su correo y su contraseña.');
+  if (!ident || !pass) return showLoginErr('Ingrese su usuario o correo y su contraseña.');
   const btn = $('loginBtn');
   btn.disabled = true; btn.textContent = 'Ingresando…';
   try {
+    const email = await correoDeAcceso(ident);
     const { error } = await supa.auth.signInWithPassword({ email, password: pass });
     if (error) throw new Error(mensajeLogin(error));
     await entrar(true);

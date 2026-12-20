@@ -408,7 +408,7 @@ async function api(action, datos) {
   if (!r.ok) {
     if (r.status === 401) { mostrarEstado('sin-sesion'); throw Object.assign(new Error('Sin sesión'), { status: 401, silencioso: true }); }
     if (r.status === 403) { mostrarEstado('sin-permiso'); throw Object.assign(new Error('Sin permiso'), { status: 403, silencioso: true }); }
-    throw Object.assign(new Error(j.error || j.message || 'Error del servidor (' + r.status + ').'), { status: r.status });
+    throw Object.assign(new Error((j.error || j.message || 'Error del servidor (' + r.status + ').') + (j.detalle ? ' — Detalle técnico: ' + j.detalle : '')), { status: r.status });
   }
   return j;
 }

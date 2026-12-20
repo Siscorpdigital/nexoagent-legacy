@@ -18,6 +18,7 @@ Fuente única: `lib/lider/parametros.ts` (documento «Planes Platinum, Platinum 
 | Usuario creado en «Configuración» como **Coordinador** | Coordinador | Datos de todo el equipo y «Configuración» |
 | Usuario creado como **Agente** | Agente | Solo sus propias cotizaciones y emisiones |
 
+- El inicio de sesión acepta **usuario o correo**, igual que el cotizador principal (si lo escrito no lleva «@», se busca el correo de ese usuario con la función `lookup_email_by_username` de Supabase). Los Superadmin entran con las mismas credenciales del cotizador principal.
 - Desde «Configuración» solo se pueden crear Coordinadores y Agentes. El servidor rechaza cualquier otro rol (Admin, Superadmin…).
 - Los usuarios no se borran: se desactivan (también se desactiva su perfil).
 - Una cuenta de Líder no puede entrar al cotizador principal, a Base de datos, a Tarjetas, a NexoAgent ni a la API de correo principal.
@@ -58,6 +59,8 @@ Comprobación: `GET /api/lider/correo` debe responder `"configurado": true`.
 Cada acción importante queda en `lider.actividad` (quién, cuándo, qué y desde qué IP): inicios de sesión, cotizaciones (crear, modificar, etapa, notas, por emitir, eliminar, correo, PDF), emisiones y cambios de usuarios (incluido «restableció la contraseña de…»). Solo los Superadmin la consultan (`actividad.resumen` y `actividad.listar` en `/api/lider`, pantalla `actividad-lider.html`).
 
 ## Estado del sistema
+
+Si `/api/lider` falla con un error del servidor, a un Superadmin se le muestra además la causa técnica («Detalle técnico: …»), recortada y sin direcciones de conexión; a los demás usuarios no.
 
 En `/cotizador/actividad-lider.html` (solo Superadmin) hay un panel plegable «Estado del sistema» que revisa, sin cambiar nada, si el entorno real permite todo lo que usa el Cotizador Líder (acción `sistema.diagnostico`): conexión a la base de datos, permiso para restablecer contraseñas de otras personas (escritura en `auth.users`), registro y confirmación de correo de Supabase, protección de perfiles, correo y usuarios. Cada comprobación va por separado: si una falla por falta de permisos, las demás se informan igual. No devuelve claves ni direcciones de conexión.
 
